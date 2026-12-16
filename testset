@@ -1,5342 +1,651 @@
--- Auto-generated from Tool: AK THINGY
-local InsertService = game:GetService("InsertService")
-local CollectionService = game:GetService("CollectionService")
-local StarterPack = game:GetService("StarterPack")
-local o = {}
 
-o[1] = Instance.new("Tool")
-o[1].Name = "AK THINGY"
-o[1].CanBeDropped = false
-o[1].Grip = CFrame.new(-0.386913538, 0.397650838, 0.14681983, 0.00136173866, 0.172170326, 0.985066295, 0.999968767, -0.0079063708, -4.60422598e-07, 0.00778822042, 0.985035479, -0.17217572)
+-- F3X CHARACTER + EQUIPPED TOOL LIVE SYNC
+-- Requires an authorized F3X SyncAPI installation.
+-- Uses the actions confirmed in the supplied SyncAPI module.
 
-o[2] = Instance.new("Script")
-o[2].Name = "Damage"
-if not pcall(function() o[2].Source = [[
--- SERVER (Script inside the gun Tool)
--- Self-contained: needs only the parts listed in the setup check below, all inside the gun.
--- Animations are played HERE (server-side pose engine) so every player sees them.
--- The animation CFrames are defined inside this script (see ANIMATIONS), so nothing has to be
--- run in the command bar and the gun works as a Toolbox model.
-task.wait(.1)
-local gun = script.Parent
-local debris = game:GetService("Debris")
-local replicatedStorage = game:GetService("ReplicatedStorage")
-
-----------------------------------------------------
--- SELF-CONTAINED SETUP (so the gun works when taken from the Toolbox)
-----------------------------------------------------
--- Remotes are created here if they are missing, so nothing has to be added by hand.
-local function ensureRemote(name)
-	local r = gun:FindFirstChild(name)
-	if not r then
-		r = Instance.new("RemoteEvent")
-		r.Name = name
-		r.Parent = gun
-	end
-	return r
-end
-
-local re = ensureRemote("RemoteEvent")
-local setMagReloadEvent = ensureRemote("MagStuffRemote")
-local aimRelay = ensureRemote("AimRelay") -- client -> server: aim pitch + movement state
-
--- Effect templates live INSIDE the gun (GunParts folder). A copy in ReplicatedStorage.GunParts
--- is still accepted so older setups keep working.
-local gunPartsFolder = gun:FindFirstChild("GunParts") or replicatedStorage:FindFirstChild("GunParts")
-
--- Check everything the gun needs and say exactly what is missing instead of hanging
-local function find(root, path)
-	local obj = root
-	for part in string.gmatch(path, "[^%.]+") do
-		obj = obj and obj:FindFirstChild(part)
-	end
-	return obj
-end
-
-local missing = {}
-if not gunPartsFolder then
-	table.insert(missing, "GunParts (folder inside the gun)")
-end
-for _, path in ipairs({
-	"Handle.GunShot", "Handle.GunShotClose", "Handle.GunShotFar",
-	"MuzzleFlash.PE1", "MuzzleFlash.PE2", "MuzzleFlash.PE3", "MuzzleFlash.PE4",
-	"Barrel.Att0", "Barrel.Att1", "Barrel.Beam",
-	"Mag",
-	}) do
-	if not find(gun, path) then
-		table.insert(missing, path)
-	end
-end
-if gunPartsFolder then
-	for _, name in ipairs({"DustPart", "BulletHolePart", "Shell762U"}) do
-		if not gunPartsFolder:FindFirstChild(name) then
-			table.insert(missing, "GunParts." .. name)
-		end
-	end
-end
-if #missing > 0 then
-	warn("[Gun] '" .. gun.Name .. "' is missing: " .. table.concat(missing, ", ") .. ". The gun is disabled until these exist.")
-	return
-end
-
-local bang = gun.Handle.GunShot
-local bangClose = gun.Handle.GunShotClose
-local bangFar = gun.Handle.GunShotFar
-local flash = gun.MuzzleFlash.PE1
-local flash2 = gun.MuzzleFlash.PE2
-local flash3 = gun.MuzzleFlash.PE3
-local flash4 = gun.MuzzleFlash.PE4
-local gunpart = gun.Barrel
-local att0 = gunpart.Att0
-local att1 = gunpart.Att1
-local beam = gunpart.Beam
-local dustPartTemplate = gunPartsFolder.DustPart
-local bulletHoleTemplate = gunPartsFolder.BulletHolePart
-local shellTemplate = gunPartsFolder.Shell762U
-local mag = gun.Mag
-
-----------------------------------------------------
--- SERVER-SIDE POSE ENGINE
--- Plays the animation data (ANIMS) by lerping each joint's
--- C0 every frame ON THE SERVER, so the movement replicates to every player.
--- (Motor6D.C0 replicates; Motor6D.Transform does not.)
-----------------------------------------------------
-local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
-
-local FADE = 0.1 -- seconds to blend an animation in/out
--- Non-looping animations with these names freeze on their last pose until stopped
-local HOLD_LAST = {Idle = true, AimIdle = true, Jam = true, BoltIdle = true}
-
--- Client -> server: gun.AnimRelay  (client says which animation to play/stop)
-local animRelay = gun:FindFirstChild("AnimRelay")
-if not animRelay then
-	animRelay = Instance.new("RemoteEvent")
-	animRelay.Name = "AnimRelay"
-	animRelay.Parent = gun
-end
-
-----------------------------------------------------
--- ANIMATIONS: the CFrames live right here in the script.
--- A pose is a CFrame applied on top of a joint (the same values an exported animation holds).
--- Edit the numbers below to change how the gun moves; nothing else is needed.
---   C(x, y, z, rxDeg, ryDeg, rzDeg)  builds a pose CFrame
---   "Right Arm" / "Left Arm" poses move the shoulders, "Handle" the gun grip, "Bolt" the bolt
--- (Optional: a ModuleScript or KeyframeSequence inside gun.Animations with the same name as one
---  of these replaces it.)
-----------------------------------------------------
-local ACTION = Enum.AnimationPriority.Action.Value
-local ACTION2 = Enum.AnimationPriority.Action2.Value
-
--- Tuning
-local SPRINT_LOWER_DEG = 35   -- how far the arms drop in the sprint pose (bigger = muzzle lower)
-local SPRINT_BOB = 0.06       -- studs the arms bob while sprinting
-local SPRINT_CYCLE = 0.6      -- seconds for one bob
-local AIM_RAISE_DEG = 6       -- extra arm elevation when aiming
-local KICK_DEG = {4, 5, 3.5}  -- muzzle climb of shot 1..3 (aimed shots use 60% of this)
-local KICK_UP = 0.03          -- studs the arms jump on each shot
-
-local function C(x, y, z, rx, ry, rz)
-	return CFrame.new(x, y, z) * CFrame.Angles(math.rad(rx or 0), math.rad(ry or 0), math.rad(rz or 0))
-end
-
-local function key(t, cf, w)
-	return {time = t, cf = cf, w = w or 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In}
-end
-
--- finishes an animation: sorts every joint's keys and works out the length
-local function finish(parts, loop, priority)
-	local length = 0
-	for _, list in pairs(parts) do
-		table.sort(list, function(a, b) return a.time < b.time end)
-		if list[#list].time > length then length = list[#list].time end
-	end
-	return {length = length, loop = loop, priority = priority, parts = parts}
-end
-
--- The hold pose: both hands on the gun
-local HOLD_R = C(0, -1.15, -0.54, -8.44, 10.54, 118.8)
-local HOLD_L = C(-1.33, -0.92, -0.98, 15.86, -32.44, -127.8)
-
-local function sign(x)
-	if x > 0 then return 1 elseif x < 0 then return -1 end
-	return 0
-end
-
--- raise (+deg) or lower (-deg) an arm from the hold pose
-local function raise(cf, deg, side)
-	local rx, ry, rz = cf:ToEulerAnglesXYZ()
-	local s = sign(rz)
-	if s == 0 then s = side end
-	return CFrame.new(cf.Position) * CFrame.Angles(rx, ry, rz + s * math.rad(deg))
-end
-
--- Arms-only animation built from the hold pose.
--- frames = {{time, r = right arm deg, l = left arm deg, ry = right y shift, ly = left y shift}, ...}
-local function hands(loop, priority, frames)
-	local right, left = {}, {}
-	for _, f in ipairs(frames) do
-		table.insert(right, key(f[1], raise(HOLD_R, f.r or 0, 1) + Vector3.new(0, f.ry or 0, 0)))
-		table.insert(left, key(f[1], raise(HOLD_L, f.l or 0, -1) + Vector3.new(0, f.ly or 0, 0)))
-	end
-	return finish({["Right Arm"] = right, ["Left Arm"] = left}, loop, priority)
-end
-
-local DEFAULT_ANIMS = {}
-
--- SPRINT: arms lowered, small bob, loops
-do
-	local frames = {}
-	for i = 0, 6 do
-		local s = math.sin(2 * math.pi * i / 6)
-		table.insert(frames, {
-			SPRINT_CYCLE * i / 6,
-			r = -SPRINT_LOWER_DEG + 1.5 * s, l = -SPRINT_LOWER_DEG + 1.5 * s,
-			ry = SPRINT_BOB * s, ly = SPRINT_BOB * s,
-		})
-	end
-	DEFAULT_ANIMS.Sprint = hands(true, ACTION, frames)
-end
-
-DEFAULT_ANIMS.Idle = hands(true, ACTION, {
-	{0},
-	{1, r = 0.6, l = 0.6, ry = 0.03, ly = 0.03},
-	{2},
-})
-
-DEFAULT_ANIMS.AimIdle = hands(true, ACTION, {
-	{0, r = AIM_RAISE_DEG, l = AIM_RAISE_DEG},
-	{1, r = AIM_RAISE_DEG + 0.4, l = AIM_RAISE_DEG + 0.4, ry = 0.015, ly = 0.015},
-	{2, r = AIM_RAISE_DEG, l = AIM_RAISE_DEG},
-})
-
-DEFAULT_ANIMS.Equip = hands(false, ACTION2, {
-	{0, r = -60, l = -60},
-	{0.2, r = -25, l = -25},
-	{0.4},
-})
-
--- SHOTS: Kickback1-3 from the hip, AimShoot1-3 while aiming
-for i = 1, 3 do
-	local sideways = (i % 2 == 0) and -1 or 1
-	local function kick(scale, base)
-		local k = KICK_DEG[i] * scale
-		return hands(false, ACTION2, {
-			{0, r = base, l = base},
-			{0.03, r = base + k + sideways, l = base + k - sideways, ry = KICK_UP, ly = KICK_UP},
-			{0.14, r = base, l = base},
-		})
-	end
-	DEFAULT_ANIMS["Kickback" .. i] = kick(1, 0)
-	DEFAULT_ANIMS["AimShoot" .. i] = kick(0.6, AIM_RAISE_DEG)
-end
-
-DEFAULT_ANIMS.Reload = hands(false, ACTION2, {
-	{0},
-	{0.25, l = -45},
-	{0.55, l = -55, r = -6},
-	{0.85, l = -30, r = -3},
-	{1.1},
-})
-
-DEFAULT_ANIMS.Jam = hands(false, ACTION2, {
-	{0},
-	{0.15, r = 8, l = 8},
-})
-
-DEFAULT_ANIMS.Unjam = hands(false, ACTION2, {
-	{0, r = 8, l = 8},
-	{0.2, r = -12},
-	{0.45},
-})
-
--- BOLT: both arms, the gun grip (Handle) and the bolt itself. Exact keyframes of your export.
-DEFAULT_ANIMS.Bolt = finish({
-	["Right Arm"] = {
-		key(0,    C(0, -1.15, -0.54, -8.44, 10.54, 118.8)),
-		key(0.08, C(0.31, -0.66, -0.23, -11.81, 14.07, 119.06)),
-		key(0.13, C(0.38, -0.47, -0.46, -8.35, 6.35, 118.17)),
-		key(0.23, C(0.35, -0.5, -0.71, -8.98, 5.41, 124.39)),
-		key(0.33, C(-0.08, -0.79, -0.62, -8.98, 5.41, 124.39)),
-		key(0.47, C(-0.08, -0.79, -0.62, -9.1, -10.65, 121.84)),
-		key(0.67, C(0, -1.15, -0.54, -8.44, 10.54, 118.8)),
-	},
-	["Left Arm"] = {
-		key(0,    C(-1.33, -0.92, -0.98, 15.86, -32.44, -127.8)),
-		key(0.13, C(-1.47, -0.75, -0.87, -4.06, -48.19, -145.22)),
-		key(0.33, C(-1.47, -0.85, -0.9, 4.97, -39.11, -139.17)),
-		key(0.5,  C(-1.36, -1.01, -0.85, 15.57, -30.73, -133.08)),
-		key(0.67, C(-1.33, -0.92, -0.98, 15.86, -32.44, -127.8)),
-	},
-	["Handle"] = {
-		key(0,    C(0, 0, 0)),
-		key(0.13, C(-0.16, -0.16, 0.64, -5.07, -5.34, 1.76)),
-		key(0.33, C(-0.23, -0.46, 0.26, -10.65, -11.51, 3.18)),
-		key(0.5,  C(-0.29, -0.4, 0.05, -10.49, 21.78, -2.83)),
-		key(0.67, C(0, 0, 0)),
-	},
-	["Bolt"] = {
-		key(0,    C(0, 0, 0)),
-		key(0.13, C(0, 0, 0)),
-		key(0.33, C(0.49, 0, 0)),
-		key(0.5,  C(0, 0, 0)),
-		key(0.67, C(0, 0, 0)),
-	},
-}, false, ACTION2)
-
-
-
--- >>> CMD ANIM: AimShoot2
-DEFAULT_ANIMS.AimShoot2 = finish({
-	["Bolt"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(0.55717, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Head"] = {
-		{time = 0, cf = C(0, 0, 0, 0, -8.92491, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(0, 0, 0, 0, -8.92491, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, 0.09676, -1.29232, 25.3672, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-1.42828, 0.0968, -1.29234, 9.29401, -27.378, -113.63643), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.1, cf = C(-1.42828, -0.12857, -1.29234, 23.36976, -24.08525, -102.52256), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(-1.67505, 0.09676, -1.29232, 25.3672, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.14124, -0.8015, -2.20359, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-0.11574, -0.14123, -0.80151, 7.34663, -1.88664, 109.02179), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.1, cf = C(-0.11577, -0.14124, -0.80148, -2.25003, -2.02132, 98.48218), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(0.13103, -0.14124, -0.8015, -2.20359, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, false, ACTION)
--- <<< CMD ANIM: AimShoot2
-
--- >>> CMD ANIM: Reload
-DEFAULT_ANIMS.Reload = finish({
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.16667, cf = C(-1.65812, -1.34737, -0.589, -15.91667, -65.4282, -129.81832), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.26667, cf = C(-1.71332, -1.44405, -0.68696, -31.27395, -57.63641, -143.36806), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.36667, cf = C(-1.71331, -1.78, -0.68697, -31.27395, -57.63641, -143.36806), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.48333, cf = C(-0.97078, -1.04104, -0.36161, 8.85711, -32.2937, -100.08043), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.6, cf = C(-0.16165, -1.04105, 0.30765, -21.98028, -75.8061, -127.11399), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.73333, cf = C(-0.97078, -1.04104, -0.36161, 8.85711, -32.2937, -100.08043), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.86667, cf = C(-1.71331, -1.78, -0.68697, -31.27395, -57.63641, -143.36806), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.96667, cf = C(-1.71332, -1.44405, -0.68696, -31.27395, -57.63641, -143.36806), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 1.06667, cf = C(-1.37569, -1.15248, -0.58905, -15.91667, -65.4282, -129.81832), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 1.2, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Mag"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.16667, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.26667, cf = C(-0.11114, -0.17307, 0, 0, 0, -20.38899), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.36667, cf = C(-0.04504, -0.53518, 0.12521, 0.00001, 0, -11.23961), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.48333, cf = C(-0.06105, 0.09808, 0.78144, -5.88992, 12.67684, 22.20704), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.6, cf = C(1.58511, 0.58895, 0.64875, 39.02571, -58.21024, 44.42371), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.73333, cf = C(-0.06105, 0.09808, 0.78144, -5.88992, 12.67684, 22.20704), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.86667, cf = C(-0.04504, -0.53518, 0.12521, 0.00001, 0, -11.23961), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.96667, cf = C(-0.11114, -0.17307, 0, 0, 0, -20.38899), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 1.06667, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.16667, cf = C(0.60767, -1.24059, -0.24662, -19.21641, -2.07186, 109.08677), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.36667, cf = C(0.60767, -1.24059, -0.24662, -19.21641, -2.07186, 112.79549), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.51667, cf = C(0.60767, -1.24059, -0.24662, -23.13026, -3.70741, 112.59809), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.6, cf = C(0.60767, -1.24059, -0.24662, -19.21641, -2.07186, 109.08677), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 1.2, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, false, ACTION)
--- <<< CMD ANIM: Reload
-
--- >>> CMD ANIM: Bolt
-DEFAULT_ANIMS.Bolt = finish({
-	["Bolt"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.2, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.26667, cf = C(0.40952, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.33333, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Charging Handle"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.2, cf = C(0.02059, -0.01346, 0.04744, 179.99999, 85.67722, -180.00001), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.26667, cf = C(0.50221, -0.01346, 0.06624, -0.00001, 84.24286, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.35, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Charging Tube"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.2, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.26667, cf = C(0.40952, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.33333, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(-1.67501, -0.38906, -0.93594, 54.57142, -43.82364, -92.93827), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.2, cf = C(-1.67501, -0.38906, -0.93594, 54.57142, -43.82364, -98.28387), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.26667, cf = C(-1.18804, -0.56271, -0.93597, 53.94836, -46.7551, -98.72681), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.33333, cf = C(-0.81903, -0.5627, -0.48447, 56.33548, -33.67342, -102.57836), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.5, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(0.13103, -0.82513, -0.40969, 15.58665, 3.93388, 99.19822), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.5, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, false, ACTION)
--- <<< CMD ANIM: Bolt
-
--- >>> CMD ANIM: Sprint
-DEFAULT_ANIMS.Sprint = finish({
-	["Left Arm"] = {
-		{time = 0, cf = C(0.00003, -0.15935, 0.00002, 37.73943, 24.71725, -52.91822), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.46494, -0.38038, 0.4101, -52.36727, 72.66521, 118.51434), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, true, ACTION)
--- <<< CMD ANIM: Sprint
-
--- >>> CMD ANIM: Unjam
-DEFAULT_ANIMS.Unjam = finish({
-	["Bolt"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.2, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.26667, cf = C(0.40952, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.33333, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Charging Handle"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.2, cf = C(0.02059, -0.01346, 0.04744, 179.99999, 85.67722, -180.00001), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.26667, cf = C(0.50221, -0.01346, 0.06624, -0.00001, 84.24286, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.35, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Charging Tube"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.2, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.26667, cf = C(0.40952, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.33333, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(-1.67501, -0.38906, -0.93594, 54.57142, -43.82364, -92.93827), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.2, cf = C(-1.67501, -0.38906, -0.93594, 54.57142, -43.82364, -98.28387), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.26667, cf = C(-1.18804, -0.56271, -0.93597, 53.94836, -46.7551, -98.72681), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.33333, cf = C(-0.81903, -0.5627, -0.48447, 56.33548, -33.67342, -102.57836), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.5, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(0.13103, -0.82513, -0.40969, 15.58665, 3.93388, 99.19822), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.5, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, false, ACTION)
--- <<< CMD ANIM: Unjam
-
--- >>> CMD ANIM: Jam
-DEFAULT_ANIMS.Jam = finish({
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, true, ACTION)
--- <<< CMD ANIM: Jam
-
--- >>> CMD ANIM: AimIdle
-DEFAULT_ANIMS.AimIdle = finish({
-	["Head"] = {
-		{time = 0, cf = C(0, 0, 0, 0, -8.92491, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, 0.09676, -1.29232, 25.3672, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.14124, -0.8015, -2.20359, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, true, ACTION)
--- <<< CMD ANIM: AimIdle
-
--- >>> CMD ANIM: Kickback1
-DEFAULT_ANIMS.Kickback1 = finish({
-	["Bolt"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(0.30943, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-1.35345, -0.51205, -1.68414, 37.97498, -29.64272, -107.49609), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(-1.83817, -0.73185, -1.53293, 43.8785, -18.10715, -93.04824), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.18333, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-0.19067, -0.82513, -0.40965, -18.87008, -4.2398, 106.06619), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(0.29401, -0.82513, -0.40967, -19.32244, -0.21359, 94.47009), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.18333, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, false, ACTION)
--- <<< CMD ANIM: Kickback1
-
--- >>> CMD ANIM: Kickback2
-DEFAULT_ANIMS.Kickback2 = finish({
-	["Bolt"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(0.30943, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-1.35347, -0.51204, -1.68413, 23.95617, -29.64272, -107.49609), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(-1.83817, -0.73185, -1.53293, 43.8785, -18.10715, -93.04824), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.18333, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-0.19066, -0.82512, -0.40962, -4.85126, -4.2398, 106.06619), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(0.29401, -0.82513, -0.40967, -19.32244, -0.21359, 94.47009), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.18333, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, false, ACTION)
--- <<< CMD ANIM: Kickback2
-
--- >>> CMD ANIM: Kickback3
-DEFAULT_ANIMS.Kickback3 = finish({
-	["Bolt"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(0.30943, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-1.35347, -0.51203, -1.68413, 48.34471, -29.64272, -107.49609), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(-1.83817, -0.73185, -1.53293, 43.8785, -18.10715, -93.04824), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.18333, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-0.19068, -0.82511, -0.40963, -29.23981, -4.2398, 106.06619), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(0.29401, -0.82513, -0.40967, -19.32244, -0.21359, 94.47009), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.18333, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, false, ACTION)
--- <<< CMD ANIM: Kickback3
-
--- >>> CMD ANIM: AimShoot1
-DEFAULT_ANIMS.AimShoot1 = finish({
-	["Bolt"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(0.55717, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Head"] = {
-		{time = 0, cf = C(0, 0, 0, 0, -8.92491, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(0, 0, 0, 0, -8.92491, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, 0.09676, -1.29232, 25.3672, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-1.42829, 0.09676, -1.2923, 20.11044, -26.81634, -110.09587), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.1, cf = C(-1.42828, -0.12857, -1.29234, 23.36976, -24.08525, -102.52256), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(-1.67505, 0.09676, -1.29232, 25.3672, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.14124, -0.8015, -2.20359, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-0.11576, -0.14124, -0.80149, -1.97255, -2.29291, 105.8441), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.1, cf = C(-0.11577, -0.14124, -0.80148, -2.25003, -2.02132, 98.48218), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(0.13103, -0.14124, -0.8015, -2.20359, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, false, ACTION)
--- <<< CMD ANIM: AimShoot1
-
--- >>> CMD ANIM: AimShoot3
-DEFAULT_ANIMS.AimShoot3 = finish({
-	["Bolt"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(0.55717, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Head"] = {
-		{time = 0, cf = C(0, 0, 0, 0, -8.92491, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.11667, cf = C(0, 0, 0, 0, -8.92491, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, 0.09676, -1.29232, 25.3672, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-1.42829, 0.09677, -1.29228, 29.18727, -26.81634, -110.09587), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.1, cf = C(-1.42828, -0.12857, -1.29234, 23.36976, -24.08525, -102.52256), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(-1.67505, 0.09676, -1.29232, 25.3672, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.14124, -0.8015, -2.20359, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.05, cf = C(-0.11575, -0.14124, -0.80145, -11.04938, -2.29291, 105.8441), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.1, cf = C(-0.11577, -0.14124, -0.80148, -2.25003, -2.02132, 98.48218), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.15, cf = C(0.13103, -0.14124, -0.8015, -2.20359, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, false, ACTION)
--- <<< CMD ANIM: AimShoot3
-
--- >>> CMD ANIM: Idle
-DEFAULT_ANIMS.Idle = finish({
-	["Left Arm"] = {
-		{time = 0, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, true, ACTION)
--- <<< CMD ANIM: Idle
-
--- >>> CMD ANIM: Equip
-DEFAULT_ANIMS.Equip = finish({
-	["Handle"] = {
-		{time = 0, cf = C(0.11133, -0.04782, -0.06399, 76.82404, -9.42455, 1.93179), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.13333, cf = C(-0.06355, -0.3233, -0.40304, 68.27226, 14.90732, -25.45682), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.41667, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.63333, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Left Arm"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.13333, cf = C(-0.40552, -0.20463, -0.4266, 31.0038, -29.8635, -51.47608), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.33333, cf = C(-1.01379, -0.51157, -1.06649, 36.19226, -29.67611, -27.4318), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.63333, cf = C(-1.67505, -0.58713, -1.6841, 42.38002, -21.95593, -97.41855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-	["Right Arm"] = {
-		{time = 0, cf = C(0, 0, 0, 0, 0, 0), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.13333, cf = C(-0.37406, -0.45117, 0, 0, 0, 50.33855), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-		{time = 0.63333, cf = C(0.13103, -0.82513, -0.40969, -19.21641, -2.07186, 99.78257), w = 1, style = Enum.EasingStyle.Linear, dir = Enum.EasingDirection.In},
-	},
-}, false, ACTION)
--- <<< CMD ANIM: Equip
-
-----------------------------------------------------
--- ANIMATION TABLE: the defaults above, plus optional replacements from gun.Animations
--- Each child of gun.Animations can be a ModuleScript (exported keyframe table) or a
--- KeyframeSequence; its name is the animation it replaces.
-----------------------------------------------------
-local ANIMS = {}
-for name, anim in pairs(DEFAULT_ANIMS) do
-	ANIMS[name] = anim
-end
-
-local function mapStyle(name)
-	if name == "Constant" then return "Constant" end
-	if name == "CubicV2" then return Enum.EasingStyle.Cubic end
-	local ok, result = pcall(function() return Enum.EasingStyle[name] end)
-	return (ok and result) or Enum.EasingStyle.Linear
-end
-
-local function mapDirection(name)
-	local ok, result = pcall(function() return Enum.EasingDirection[name] end)
-	return (ok and result) or Enum.EasingDirection.In
-end
-
-local function enumName(v, default)
-	if typeof(v) == "EnumItem" then return v.Name end
-	return default
-end
-
-local function addPose(parts, partName, time, cf, w, styleName, dirName)
-	local list = parts[partName]
-	if not list then
-		list = {}
-		parts[partName] = list
-	end
-	table.insert(list, {
-		time = time,
-		cf = cf,
-		w = w,
-		style = mapStyle(styleName),
-		dir = mapDirection(dirName),
-	})
-end
-
--- from a ModuleScript's returned table (the exported keyframe format)
-local function readModule(data)
-	local parts, length = {}, 0
-
-	local function walk(poses, time)
-		for name, pd in pairs(poses) do
-			local w = pd.Weight or 1
-			if w > 0 then
-				addPose(parts, name, time, pd.CFrame or CFrame.new(), w,
-					enumName(pd.EasingStyle, "Linear"), enumName(pd.EasingDirection, "In"))
-			end
-			if pd.SubPoses then walk(pd.SubPoses, time) end
-		end
-	end
-
-	for time, frame in pairs(data.Keyframes or {}) do
-		if time > length then length = time end
-		walk(frame.Poses or {}, time)
-	end
-
-	return {
-		length = length,
-		loop = data.Loop == true,
-		priority = (typeof(data.Priority) == "EnumItem") and data.Priority.Value or Enum.AnimationPriority.Action.Value,
-		parts = parts,
-	}
-end
-
--- from a KeyframeSequence instance
-local function readSequence(seq)
-	local parts, length = {}, 0
-
-	local function walk(parent, time)
-		for _, child in ipairs(parent:GetChildren()) do
-			if child:IsA("Pose") then
-				if child.Weight > 0 then
-					addPose(parts, child.Name, time, child.CFrame, child.Weight,
-						child.EasingStyle.Name, child.EasingDirection.Name)
-				end
-				walk(child, time)
-			end
-		end
-	end
-
-	for _, kf in ipairs(seq:GetChildren()) do
-		if kf:IsA("Keyframe") then
-			if kf.Time > length then length = kf.Time end
-			walk(kf, kf.Time)
-		end
-	end
-
-	return {length = length, loop = seq.Loop, priority = seq.Priority.Value, parts = parts}
-end
-
-do
-	local replaced = 0
-	local folder = gun:FindFirstChild("Animations") -- optional
-	if folder then
-		for _, child in ipairs(folder:GetChildren()) do
-			local ok, anim
-			if child:IsA("ModuleScript") then
-				ok, anim = pcall(function() return readModule(require(child)) end)
-			elseif child:IsA("KeyframeSequence") then
-				ok, anim = pcall(readSequence, child)
-			end
-
-			if ok and anim then
-				for _, list in pairs(anim.parts) do
-					table.sort(list, function(x, y) return x.time < y.time end)
-				end
-				ANIMS[child.Name] = anim
-				replaced += 1
-			elseif ok == false then
-				warn("[Gun] Could not read animation '" .. child.Name .. "': " .. tostring(anim))
-			end
-		end
-	end
-
-	-- publish every animation's length so clients can use it without holding the data
-	local count = 0
-	for name, anim in pairs(ANIMS) do
-		count += 1
-		local safe = name:gsub("[^%w_]", "_")
-		gun:SetAttribute("AnimLen_" .. safe, anim.length)
-	end
-	gun:SetAttribute("AnimsReady", true)
-
-	print(("[Gun] Animations ready: %d (%d replaced from gun.Animations)"):format(count, replaced))
-end
-
--- Value of one joint's timeline at time t (lerp / tween between surrounding keyframes)
-local function sample(list, t)
-	local n = #list
-	if t <= list[1].time then return list[1].cf, list[1].w end
-	if t >= list[n].time then return list[n].cf, list[n].w end
-
-	for i = 1, n - 1 do
-		local a, b = list[i], list[i + 1]
-		if t >= a.time and t <= b.time then
-			local span = b.time - a.time
-			local alpha = (span > 0) and ((t - a.time) / span) or 1
-			if a.style == "Constant" then
-				alpha = 0
-			else
-				alpha = TweenService:GetValue(alpha, a.style, a.dir)
-			end
-			return a.cf:Lerp(b.cf, alpha), a.w + (b.w - a.w) * alpha
-		end
-	end
-	return list[n].cf, list[n].w
-end
-
-local states = setmetatable({}, {__mode = "k"}) -- [character] = state
-local running = {}                              -- characters currently being driven
-
-local function getState(character)
-	local st = states[character]
-	if not st then
-		st = {active = {}, joints = {}, jointsAt = 0, origC0 = {}}
-		states[character] = st
-	end
-	return st
-end
-
-----------------------------------------------------
--- ARM LOCK
--- While the gun is equipped, each shoulder Motor6D is switched off and replaced by a Weld
--- with identical C0/C1. The Animator (walk, idle, default tool hold) can only drive
--- Motor6Ds, so it can no longer move the arms at all. Only the gun animations move them,
--- by writing the Weld's C0 (which replicates to every player).
-----------------------------------------------------
-local LOCK_PREFIX = "GunArmLock_"
-local SHOULDERS = {"Right Shoulder", "Left Shoulder"} -- R6 joints under Torso
-
-----------------------------------------------------
--- PROCEDURAL AIM (arms follow where the player aims, head pitches, breathing)
--- The client sends its aim pitch and state (idle / walk / ads / sprint). Each frame the arm
--- lock welds are driven toward a target C0 built from that pitch, and the gun animation
--- poses are applied ON TOP of it (final C0 = aim base * animation pose).
-----------------------------------------------------
-local AIM_SMOOTHNESS = 0.2 -- 0..1, how fast arms/head chase the target (per 1/60 s)
-local NECK_FOLLOW = 0.3    -- how much of the pitch the head takes
--- pitchOffset: extra rotation (radians). breath: breathing amplitude (studs).
--- down: arm drop (studs). follow: 0..1, how much of the aim pitch the arms take.
-local AIM_STATES = {
-	idle   = {pitchOffset = 0,    breath = 0.08, down = 0, follow = 1},
-	walk   = {pitchOffset = -0.1, breath = 0.05, down = 0, follow = 1},
-	ads    = {pitchOffset = 0,    breath = 0.02, down = 0, follow = 1},
-	sprint = {pitchOffset = 0,    breath = 0.03, down = 0, follow = 0}, -- the Sprint animation sets the pose
-}
-
-local function lockArms(character)
-	local torso = character and character:FindFirstChild("Torso")
-	if not torso then return end
-	for _, jointName in ipairs(SHOULDERS) do
-		local motor = torso:FindFirstChild(jointName)
-		if motor and motor:IsA("Motor6D") and motor.Part0 and motor.Part1
-			and not torso:FindFirstChild(LOCK_PREFIX .. jointName) then
-			local weld = Instance.new("Weld")
-			weld.Name = LOCK_PREFIX .. jointName
-			weld.Part0 = motor.Part0
-			weld.Part1 = motor.Part1
-			-- RestC0 is set by MoveAnimServer if it has been moving this joint, so the lock
-			-- starts from the true rest pose instead of a half-animated one
-			weld.C0 = motor:GetAttribute("RestC0") or motor.C0
-			weld.C1 = motor.C1
-			weld.Parent = torso
-			motor.Enabled = false
-		end
-	end
-	-- start the procedural aim from the true rest pose of both shoulders and the neck
-	local rightMotor = torso:FindFirstChild("Right Shoulder")
-	local leftMotor = torso:FindFirstChild("Left Shoulder")
-	local neck = torso:FindFirstChild("Neck")
-	if rightMotor and leftMotor and rightMotor:IsA("Motor6D") and leftMotor:IsA("Motor6D") then
-		local st = getState(character)
-		local rightRest = rightMotor:GetAttribute("RestC0") or rightMotor.C0
-		local leftRest = leftMotor:GetAttribute("RestC0") or leftMotor.C0
-		local neckRest
-		if neck and neck:IsA("Motor6D") then
-			neckRest = neck:GetAttribute("RestC0") or neck.C0
-			st.origC0[neck] = neckRest -- so unlockArms puts the head back
-			neck:SetAttribute("GunDriven", true) -- tells MoveAnimServer to leave the neck alone
-		end
-		st.aim = {
-			rightRest = rightRest, leftRest = leftRest, neckRest = neckRest,
-			right = rightRest, left = leftRest, neck = neckRest,
-		}
-		st.aimPitch = 0
-		st.aimState = "idle"
-		running[character] = st
-	end
-
-	local st = states[character]
-	if st then st.jointsAt = 0 end -- rebuild the joint map next frame
-end
-
-local function unlockArms(character)
-	if not character then return end
-
-	-- put every joint we moved back to its original C0
-	local st = states[character]
-	if st then
-		for joint, orig in pairs(st.origC0) do
-			if joint.Parent then joint.C0 = orig end
-		end
-		st.origC0 = {}
-		st.active = {}
-		st.aim = nil
-		st.jointsAt = 0
-		running[character] = nil
-	end
-
-	local torso = character:FindFirstChild("Torso")
-	if not torso then return end
-	local neckJoint = torso:FindFirstChild("Neck")
-	if neckJoint then neckJoint:SetAttribute("GunDriven", nil) end
-	for _, jointName in ipairs(SHOULDERS) do
-		local motor = torso:FindFirstChild(jointName)
-		if motor and motor:IsA("Motor6D") then
-			motor.Enabled = true
-		end
-		local weld = torso:FindFirstChild(LOCK_PREFIX .. jointName)
-		if weld then weld:Destroy() end
-	end
-end
-
--- partName -> the joint that drives it. Lock welds win over (disabled) shoulder Motor6Ds.
-local function refreshJoints(character, st)
-	local now = os.clock()
-	if now - st.jointsAt < 0.5 then return end
-	st.jointsAt = now
-	local joints = {}
-	for _, d in ipairs(character:GetDescendants()) do
-		if d:IsA("Motor6D") and d.Enabled and d.Part1 and not joints[d.Part1.Name] then
-			joints[d.Part1.Name] = d
-		end
-	end
-	for _, d in ipairs(character:GetDescendants()) do
-		if d:IsA("Weld") and d.Name:sub(1, #LOCK_PREFIX) == LOCK_PREFIX and d.Part1 then
-			joints[d.Part1.Name] = d
-		end
-	end
-	st.joints = joints
-end
-
--- FIXED: a re-requested one-shot (reload, bolt, shots...) removes its old copy and restarts
--- from the beginning instead of being dropped as "already playing".
-local function playAnim(character, name)
-	local c = ANIMS[name]
-	if not c then
-		warn("[Gun] No animation named '" .. name .. "' in gun.Animations")
-		return
-	end
-
-	local st = getState(character)
-	for i = #st.active, 1, -1 do
-		local a = st.active[i]
-		if a.name == name then
-			if c.loop or HOLD_LAST[name] then
-				if a.target == 1 then return end -- looping/held: keep the one already running
-			end
-			table.remove(st.active, i) -- one-shot: restart from the beginning
-		end
-	end
-
-	table.insert(st.active, {
-		name = name,
-		c = c,
-		start = os.clock(),
-		fade = 0,
-		target = 1,
-		hold = HOLD_LAST[name] == true,
-	})
-	running[character] = st
-end
-
-local function stopAllAnims(character)
-	local st = character and states[character]
-	if not st then return end
-	for _, a in ipairs(st.active) do
-		a.target = 0
-	end
-end
-
--- Moves the smoothed aim targets one step and returns {partName = base C0} (or nil if no aim)
-local function updateAim(st, dt)
-	local aim = st.aim
-	if not aim then return nil end
-
-	local cfg = AIM_STATES[st.aimState or "idle"] or AIM_STATES.idle
-	local pitch = st.aimPitch or 0
-	local alpha = 1 - (1 - AIM_SMOOTHNESS) ^ (dt * 60) -- frame-rate independent smoothing
-
-	local breath = math.sin(os.clock() * 1.5) * cfg.breath
-	local armPitch = pitch * cfg.follow + cfg.pitchOffset
-	local lift = Vector3.new(0, cfg.down + breath, 0)
-
-	-- pitch is applied before the rest rotation, like CFrame.Angles(pitch, yaw, 0)
-	local rightTarget = CFrame.new(aim.rightRest.Position + lift) * CFrame.Angles(armPitch, 0, 0) * aim.rightRest.Rotation
-	local leftTarget = CFrame.new(aim.leftRest.Position + lift) * CFrame.Angles(armPitch, 0, 0) * aim.leftRest.Rotation
-	aim.right = aim.right:Lerp(rightTarget, alpha)
-	aim.left = aim.left:Lerp(leftTarget, alpha)
-
-	if aim.neckRest then
-		-- head only pitches (no yaw)
-		local neckTarget = aim.neckRest * CFrame.Angles(-pitch * NECK_FOLLOW, 0, 0)
-		aim.neck = aim.neck:Lerp(neckTarget, alpha)
-	end
-
-	return {["Right Arm"] = aim.right, ["Left Arm"] = aim.left, ["Head"] = aim.neckRest and aim.neck or nil}
-end
-
-local function stepCharacter(character, st, dt)
-	local now = os.clock()
-	local active = st.active
-
-	-- fades, auto-end, removal
-	for i = #active, 1, -1 do
-		local a = active[i]
-		local elapsed = now - a.start
-		if a.target == 1 and not a.c.loop and not a.hold and elapsed >= a.c.length then
-			a.target = 0 -- finished: fade out
-		end
-		if a.fade < a.target then
-			a.fade = math.min(a.target, a.fade + dt / FADE)
-		elseif a.fade > a.target then
-			a.fade = math.max(a.target, a.fade - dt / FADE)
-		end
-		if a.target == 0 and a.fade <= 0 then
-			table.remove(active, i)
-		end
-	end
-
-	-- low priority first, later-started on top
-	-- Idle-type base layers (Idle, AimIdle, Jam) always sit UNDER one-shot actions (shoot, reload,
-	-- bolt, equip), so the idle that is started right after a shot can't hide the shot animation.
-	table.sort(active, function(x, y)
-		if x.hold ~= y.hold then return x.hold end
-		if x.c.priority ~= y.c.priority then return x.c.priority < y.c.priority end
-		return x.start < y.start
-	end)
-
-	refreshJoints(character, st)
-	local aimBase = updateAim(st, dt)
-
-	for partName, joint in pairs(st.joints) do
-		local result = CFrame.new()
-		local touched = false
-
-		for _, a in ipairs(active) do
-			local list = a.c.parts[partName]
-			if list then
-				local t = now - a.start
-				if a.c.loop and a.c.length > 0 then
-					t = t % a.c.length
-				end
-				local cf, w = sample(list, t)
-				result = result:Lerp(cf, math.clamp(w, 0, 1) * a.fade)
-				touched = true
-			end
-		end
-
-		local base = aimBase and aimBase[partName]
-		if base then
-			-- arms and head: procedural aim pose, with the animation pose applied on top
-			joint.C0 = base * result
-		else
-			local orig = st.origC0[joint]
-			if touched then
-				if not orig then
-					orig = joint.C0
-					st.origC0[joint] = orig
-				end
-				-- Transform sits between C0 and C1, so offsetting C0 gives the same result
-				joint.C0 = orig * result
-			elseif orig then
-				joint.C0 = orig -- animation released this joint: put it back
-				st.origC0[joint] = nil
-			end
-		end
-	end
-
-	if #active == 0 and not st.aim and next(st.origC0) == nil then
-		running[character] = nil
-	end
-end
-
-RunService.Heartbeat:Connect(function(dt)
-	for character, st in pairs(running) do
-		if character.Parent == nil then
-			running[character] = nil
-		else
-			stepCharacter(character, st, dt)
-		end
-	end
-end)
-
-----------------------------------------------------
--- MOTOR6D GRIP
--- Roblox attaches a tool with a plain Weld (RightGrip), which animations can't move. On equip
--- that weld is switched off and replaced by a Motor6D with the same C0/C1, so the gun's
--- "Handle" pose (and anything jointed to the Handle, like the Bolt) moves with the animations.
-----------------------------------------------------
-local gripMotor, gripWeld
-
-local function detachGripMotor()
-	if gripMotor then
-		gripMotor:Destroy()
-		gripMotor = nil
-	end
-	if gripWeld and gripWeld.Parent then
-		gripWeld.Enabled = true
-	end
-	gripWeld = nil
-end
-
-local function attachGripMotor(character)
-	detachGripMotor()
-
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local handle = gun:FindFirstChild("Handle")
-	if not (humanoid and handle) then return end
-
-	local rightArm
-	if humanoid.RigType == Enum.HumanoidRigType.R15 then
-		rightArm = character:FindFirstChild("RightHand")
-	else
-		rightArm = character:FindFirstChild("Right Arm")
-	end
-	if not rightArm then return end
-
-	-- Roblox creates the RightGrip weld a moment after the tool is equipped
-	local weld
-	local deadline = os.clock() + 2
-	repeat
-		for _, c in ipairs(rightArm:GetChildren()) do
-			if c.Name == "RightGrip" and c:IsA("Weld") then
-				weld = c
-				break
-			end
-		end
-		if not weld then task.wait() end
-	until weld or os.clock() > deadline or gun.Parent ~= character
-	if not weld or gun.Parent ~= character then return end
-
-	weld.Enabled = false
-
-	local motor = Instance.new("Motor6D")
-	motor.Name = "RightGrip"
-	motor.Part0 = rightArm
-	motor.Part1 = handle
-	motor.C0 = CFrame.new(0, -rightArm.Size.Y / 2, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
-	motor.C1 = gun.Grip
-	motor.Parent = rightArm
-
-	gripWeld, gripMotor = weld, motor
-
-	local st = states[character]
-	if st then st.jointsAt = 0 end -- let the animation engine find the new joint right away
-end
-
--- Remember who is holding the gun: lock their arms + swap the grip on equip, undo on unequip
-local holderChar
-gun.Equipped:Connect(function()
-	holderChar = gun.Parent
-	lockArms(holderChar)
-	task.spawn(attachGripMotor, holderChar)
-end)
-gun.Unequipped:Connect(function()
-	detachGripMotor()
-	if holderChar then
-		unlockArms(holderChar)
-		holderChar = nil
-	end
-end)
-
-aimRelay.OnServerEvent:Connect(function(player, pitch, stateName)
-	if typeof(pitch) ~= "number" or pitch ~= pitch then return end -- not a number / NaN
-	if typeof(stateName) ~= "string" or not AIM_STATES[stateName] then return end
-	local character = player.Character
-	if not character or gun.Parent ~= character then return end
-	local st = states[character]
-	if not st or not st.aim then return end
-	st.aimPitch = math.clamp(pitch, -1.4, 1.4)
-	st.aimState = stateName
-end)
-
-animRelay.OnServerEvent:Connect(function(player, name, action)
-	if typeof(name) ~= "string" or typeof(action) ~= "string" then return end
-	local character = player.Character
-	if not character then return end
-
-	if action == "StopAll" then
-		stopAllAnims(character)
-	elseif action == "Play" then
-		-- only accept it if the gun is actually in that player's hands
-		if gun.Parent ~= character then return end
-		playAnim(character, name)
-	end
-end)
-
--- Handle mag transparency for all clients
-setMagReloadEvent.OnServerEvent:Connect(function(player, makeTransparent)
-	if mag then
-		mag.Transparency = makeTransparent and 1 or 0
-	end
-end)
-
-
--- Per-limb damage (R6 + R15)
-local TORSO_DMG = math.huge
-local ARM_DMG = math.huge
-local LEG_DMG = math.huge
-
-local limbDamage = {
-	-- shared
-	Head = math.huge,
-	HumanoidRootPart = TORSO_DMG, -- sits inside the torso on both rigs
-
-	-- R6
-	Torso = TORSO_DMG,
-	["Left Arm"] = ARM_DMG,
-	["Right Arm"] = ARM_DMG,
-	["Left Leg"] = LEG_DMG,
-	["Right Leg"] = LEG_DMG,
-
-	-- R15
-	UpperTorso = TORSO_DMG,
-	LowerTorso = TORSO_DMG,
-	LeftUpperArm = ARM_DMG,
-	LeftLowerArm = ARM_DMG,
-	LeftHand = ARM_DMG,
-	RightUpperArm = ARM_DMG,
-	RightLowerArm = ARM_DMG,
-	RightHand = ARM_DMG,
-	LeftUpperLeg = LEG_DMG,
-	LeftLowerLeg = LEG_DMG,
-	LeftFoot = LEG_DMG,
-	RightUpperLeg = LEG_DMG,
-	RightLowerLeg = LEG_DMG,
-	RightFoot = LEG_DMG,
-}
-
-local function getDamageForPart(part)
-	return limbDamage[part.Name] or 10
-end
-
-
-
--- Basic server-side fire rate guard
--- Must be clearly BELOW the client's coolDown (0.047). Network jitter bunches shots together,
--- and anything at/above the cooldown silently drops real shots in full auto.
-local minFireInterval = 0.03
-local lastFireTime = {}
-
--- === BALLISTICS CONFIG ===
-local MUZZLE_VELOCITY = 900 -- studs/sec, tune to taste
-local GRAVITY = workspace.Gravity -- studs/sec^2, uses game gravity by default
-local MAX_RANGE = 1000 -- studs
-local SIM_STEP = 0.015 -- seconds per simulation step (smaller = more accurate, more expensive)
-local MAX_STEPS = math.ceil((MAX_RANGE / MUZZLE_VELOCITY) / SIM_STEP) + 50
-
--- === PENETRATION CONFIG ===
-local MAX_PENETRATIONS = 4 -- how many surfaces a bullet can punch through
-local PENETRATION_DAMAGE_FALLOFF = 0.4 -- damage multiplier applied to remaining damage after each penetration
-local MAX_PENETRATION_THICKNESS = 2 -- studs; parts thicker than this along ray direction stop the bullet
-local NON_PENETRABLE_MATERIALS = {
-	[Enum.Material.Rock] = true,
-	[Enum.Material.Concrete] = true,
-	[Enum.Material.Basalt] = true,
-	[Enum.Material.Granite] = true,
-	[Enum.Material.Marble] = true,
-	[Enum.Material.Ice] = true,
-	[Enum.Material.Glacier] = true,
-	[Enum.Material.Foil] = false, -- explicitly penetrable example, kept for clarity
-}
-
-
--- Single Beam Tracer Function (one beam from origin to final point)
-local function makeSingleBeamTracer(origin, endPoint)
-	local tracerPart = Instance.new("Part")
-	tracerPart.Anchored = true
-	tracerPart.CanCollide = false
-	tracerPart.Transparency = 1
-	tracerPart.Size = Vector3.new(0.1, 0.1, 0.1)
-	tracerPart.CFrame = CFrame.new(origin)
-	tracerPart.Parent = workspace
-
-	local a0 = Instance.new("Attachment")
-	a0.Parent = tracerPart
-
-	local a1 = Instance.new("Attachment")
-	a1.Parent = tracerPart
-	a1.WorldPosition = endPoint
-
-	local beamClone = beam:Clone()
-	beamClone.Parent = tracerPart
-	beamClone.Attachment0 = a0
-	beamClone.Attachment1 = a1
-
-	debris:AddItem(tracerPart, 0.08)
-end
-
--- Multi-point tracer for ballistic arcs (draws segments along the path)
-local function makeArcTracer(points)
-	for i = 1, #points - 1 do
-		local p0, p1 = points[i], points[i + 1]
-
-		local tracerPart = Instance.new("Part")
-		tracerPart.Anchored = true
-		tracerPart.CanCollide = false
-		tracerPart.Transparency = 1
-		tracerPart.Size = Vector3.new(0.1, 0.1, 0.1)
-		tracerPart.CFrame = CFrame.new(p0)
-		tracerPart.Parent = workspace
-
-		local a0 = Instance.new("Attachment")
-		a0.Parent = tracerPart
-		local a1 = Instance.new("Attachment")
-		a1.Parent = tracerPart
-		a1.WorldPosition = p1
-
-		local beamClone = beam:Clone()
-		beamClone.Parent = tracerPart
-		beamClone.Attachment0 = a0
-		beamClone.Attachment1 = a1
-
-		debris:AddItem(tracerPart, 0.08)
-	end
-end
-
--- Shell Ejection Function
-local function ejectShell()
-	local shell = shellTemplate:Clone()
-	shell.CFrame = gunpart.CFrame * CFrame.new(-.2, .3, -1.1)
-	shell.Velocity = gunpart.CFrame.RightVector * -15
-	shell.RotVelocity = Vector3.new(-45, -45, math.pi)
-	shell.Parent = workspace
-	shell.Script.Enabled = true
-	shell.CanCollide = true
-	debris:AddItem(shell, 25)
-end
-
--- Dust Effect Function
-local function createDustEffect(position, player)
-	local dustPartClone = dustPartTemplate:Clone()
-	dustPartClone.Position = position
-	dustPartClone.Anchored = true
-	dustPartClone.CanCollide = false
-	dustPartClone.ParticleEmitter.Enabled = true
-	dustPartClone.Parent = workspace
-
-	local directionToPlayer = (player.Character.HumanoidRootPart.Position - position).unit
-	dustPartClone.CFrame = CFrame.new(position, position + directionToPlayer)
-
-	local dustEmitter = dustPartClone:FindFirstChildOfClass("ParticleEmitter")
-	if dustEmitter then
-		dustEmitter:Emit(50)
-	end
-
-	local dustSound = dustPartClone:FindFirstChild("DustSound")
-	if dustSound and dustSound:IsA("Sound") then
-		dustSound:Play()
-	end
-
-	debris:AddItem(dustPartClone, 1)
-end
-
--- Bullet Hole Effect Function
-local function createBulletHole(hitPart, position, normal)
-	local bulletHoleClone = bulletHoleTemplate:Clone()
-	bulletHoleClone.Parent = workspace
-	bulletHoleClone.Anchored = false
-	bulletHoleClone.Position = position
-	bulletHoleClone.CFrame = CFrame.new(position, position + normal)
-
-	local weld = Instance.new("WeldConstraint")
-	weld.Parent = bulletHoleClone
-	weld.Part0 = bulletHoleClone
-	weld.Part1 = hitPart
-
-	debris:AddItem(weld, 15)
-	debris:AddItem(bulletHoleClone, 15)
-end
-
--- Build a raycast filter that excludes accessory handles from all characters,
--- so hats/hair/back accessories don't block the shot or eat the limb-damage lookup.
-local function buildRaycastFilter(shooter)
-	local filterList = {shooter.Character}
-
-	for _, plr in ipairs(game.Players:GetPlayers()) do
-		local char = plr.Character
-		if char then
-			for _, acc in ipairs(char:GetChildren()) do
-				if acc:IsA("Accessory") then
-					local handle = acc:FindFirstChild("Handle")
-					if handle then
-						table.insert(filterList, handle)
-					end
-				end
-			end
-		end
-	end
-
-	return filterList
-end
-
--- Determine whether a hit part can be penetrated, and how "thick" it is along the ray
-local function getPenetrationInfo(part, rayDirUnit)
-	if NON_PENETRABLE_MATERIALS[part.Material] then
-		return false, 0
-	end
-
-	if part:FindFirstAncestorOfClass("Model") and part.Parent:FindFirstChildOfClass("Humanoid") then
-		-- characters: treat as always "penetrable" (pass-through handled separately by damage falloff)
-		return true, 1
-	end
-
-	-- Approximate thickness of the part along the ray direction using its size
-	local localDir = part.CFrame:VectorToObjectSpace(rayDirUnit)
-	local size = part.Size
-	local thickness = math.abs(localDir.X) * size.X
-		+ math.abs(localDir.Y) * size.Y
-		+ math.abs(localDir.Z) * size.Z
-
-	if thickness > MAX_PENETRATION_THICKNESS then
-		return false, thickness
-	end
-
-	return true, thickness
-end
-
--- Fire one ballistic ray segment, honoring gravity-affected velocity direction
-local function castSegment(origin, velocity, filterList)
-	local rayParams = RaycastParams.new()
-	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	rayParams.FilterDescendantsInstances = filterList
-
-	local dir = velocity * SIM_STEP
-	return workspace:Raycast(origin, dir, rayParams), dir
-end
-
--- Simulate the full ballistic trajectory with gravity drop and penetration
-local function simulateShot(player, origin, initialDirection)
-	local velocity = initialDirection.Unit * MUZZLE_VELOCITY
-	local position = origin
-	local filterList = buildRaycastFilter(player)
-	local pathPoints = {position}
-	local penetrationCount = 0
-	local remainingDamageMult = 1
-
-	local distanceTravelled = 0
-
-	for step = 1, MAX_STEPS do
-		-- apply gravity to vertical velocity component
-		velocity = velocity + Vector3.new(0, -GRAVITY * SIM_STEP, 0)
-
-		local result, moveVec = castSegment(position, velocity, filterList)
-
-		if result then
-			table.insert(pathPoints, result.Position)
-
-			local hitInstance = result.Instance
-			local hitChar = hitInstance:FindFirstAncestorOfClass("Model")
-			local hum = hitChar and hitChar:FindFirstChild("Humanoid")
-
-			if hum then
-				local baseDamage = getDamageForPart(hitInstance)
-				hum:TakeDamage(baseDamage * remainingDamageMult)
-			end
-
-			createDustEffect(result.Position, player)
-			createBulletHole(hitInstance, result.Position, result.Normal)
-
-			local canPenetrate, thickness = getPenetrationInfo(hitInstance, velocity.Unit)
-
-			penetrationCount += 1
-			if not canPenetrate or penetrationCount > MAX_PENETRATIONS then
-				return pathPoints -- bullet stops here
-			end
-
-			-- reduce damage for anything hit after penetrating
-			remainingDamageMult *= PENETRATION_DAMAGE_FALLOFF
-
-			-- nudge the origin slightly past the exit point so the next ray doesn't
-			-- immediately re-hit the same part, then continue the arc
-			position = result.Position + velocity.Unit * (thickness + 0.05)
-
-			-- temporarily add this part to the filter so we don't hit it again this shot
-			table.insert(filterList, hitInstance)
-		else
-			position = position + moveVec
-			table.insert(pathPoints, position)
-			distanceTravelled += moveVec.Magnitude
-			if distanceTravelled >= MAX_RANGE then
-				break
-			end
-		end
-	end
-
-	return pathPoints
-end
-
--- Shoot Function
-local function onShoot(player, mousePosition, clientOrigin)
-	if typeof(mousePosition) ~= "Vector3" then
-		warn("Invalid mousePosition sent from client.")
-		return
-	end
-
-	-- Server-side fire rate guard
-	local now = os.clock()
-	local last = lastFireTime[player]
-	if last and (now - last) < minFireInterval then
-		return
-	end
-	lastFireTime[player] = now
-
-	if not player.Character then return end
-
-	bangClose:Play()
-	bang:Play()
-	bangFar:Play()
-	flash:Emit(1)
-	flash2:Emit(1)
-	flash3:Emit(1)
-	flash4:Emit(1)
-	ejectShell()
-
-	-- Start the bullet where the shooter's barrel actually is on their screen. The server's
-	-- barrel is moved by the server-side animations (and by lag), so it can sit somewhere
-	-- slightly different. Accept the client's origin only if it is close to the server's.
-	local origin = att0.WorldPosition
-	if typeof(clientOrigin) == "Vector3" and (clientOrigin - origin).Magnitude <= 15 then
-		origin = clientOrigin
-	end
-	local offset = mousePosition - origin
-	if offset.Magnitude < 1e-3 then return end
-	local direction = offset.Unit
-
-	local pathPoints = simulateShot(player, origin, direction)
-	makeSingleBeamTracer(origin, pathPoints[#pathPoints])
-end
-
--- Clean up fire-rate tracking when players leave
-game.Players.PlayerRemoving:Connect(function(player)
-	lastFireTime[player] = nil
-end)
-
--- Connect the Remote Event
-re.OnServerEvent:Connect(onShoot)]] end) then
-	warn("Could not set Source of Damage (only works when run from the Studio command bar)")
-end
-o[2].Parent = o[1]
-
-o[3] = Instance.new("LocalScript")
-o[3].Name = "Shoot"
-if not pcall(function() o[3].Source = [[
--- CLIENT (LocalScript inside the gun Tool)
--- Animations are played by the SERVER script (CFrame lerps on joint C0), not AnimationTracks.
--- This script only tells the server what to play.
-
-local gun = script.Parent
-local re = gun:WaitForChild("RemoteEvent")
-local animRelay = gun:WaitForChild("AnimRelay")
-
-local UIS = game:GetService("UserInputService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
-local mouse = player:GetMouse()
-local camera = workspace.CurrentCamera
-local setMagReloadEvent = gun:WaitForChild("MagStuffRemote")
-local aimRelay = gun:WaitForChild("AimRelay")
 
-local barrel = gun:FindFirstChild("Barrel")
+local remote
+local currentCharacter
+local partMap = {}
+local warned = {}
+local moveConnection
+local characterConnections = {}
+local lastSend = 0
+local sending = false
 
--- Which way the barrel points, in the barrel part's own space.
-local BARREL_DIR_LOCAL = Vector3.new(0, 0, 1)
+local SEND_RATE = 1 / 30
 
-local function barrelDirection()
-	return barrel.CFrame:VectorToWorldSpace(BARREL_DIR_LOCAL).Unit
+local function findRemote()
+    local api =
+        player:FindFirstChild("SyncAPI", true)
+        or ReplicatedStorage:FindFirstChild("SyncAPI", true)
+
+    if not api then
+        return nil
+    end
+
+    if api:IsA("RemoteFunction") then
+        return api
+    end
+
+    local endpoint = api:FindFirstChild("ServerEndpoint", true)
+
+    if endpoint and endpoint:IsA("RemoteFunction") then
+        return endpoint
+    end
+
+    return nil
 end
 
-----------------------------------------------------
--- CROSSHAIR PART (client-only)
-----------------------------------------------------
-local CROSSHAIR_IMAGE = "rbxasset://textures/GunCursor.png"
-local CROSSHAIR_MAX_DIST = 20
-local CROSSHAIR_MIN_DIST = 3
-local CROSSHAIR_SIZE = Vector3.new(1.5, 1.5, 0.05)
-local CROSSHAIR_OFFSET = 0.05
+repeat
+    remote = findRemote()
+    if not remote then
+        task.wait(0.5)
+    end
+until remote
 
-local crosshair
-local crosshairConn
+local function call(action, ...)
+    local args = table.pack(...)
 
-local crosshairParams = RaycastParams.new()
-crosshairParams.FilterType = Enum.RaycastFilterType.Exclude
+    local success, result = pcall(function()
+        return remote:InvokeServer(
+            action,
+            table.unpack(args, 1, args.n)
+        )
+    end)
 
-local function updateCrosshair()
-	if not crosshair or not barrel then return end
+    if not success then
+        if not warned[action] then
+            warned[action] = true
+            warn("[F3X Sync] " .. action .. " failed: " .. tostring(result))
+        end
 
-	local filter = {gun, camera, crosshair}
-	if player.Character then table.insert(filter, player.Character) end
-	crosshairParams.FilterDescendantsInstances = filter
+        return nil
+    end
 
-	local origin = barrel.Position
-	local dir = barrelDirection()
-
-	local hit = workspace:Raycast(origin, dir * CROSSHAIR_MAX_DIST, crosshairParams)
-	local dist = hit and (hit.Position - origin).Magnitude or CROSSHAIR_MAX_DIST
-	dist = math.clamp(dist, CROSSHAIR_MIN_DIST, CROSSHAIR_MAX_DIST)
-
-	local pos = origin + dir * dist - dir * CROSSHAIR_OFFSET
-	crosshair.CFrame = CFrame.lookAt(pos, camera.CFrame.Position)
+    return result
 end
 
-local function showCrosshair()
-	if crosshair then crosshair:Destroy() end
-	if crosshairConn then crosshairConn:Disconnect() end
+local function getCreatedPart(result)
+    if typeof(result) == "Instance" then
+        return result
+    end
 
-	crosshair = Instance.new("Part")
-	crosshair.Name = "ClientCrosshair"
-	crosshair.Size = CROSSHAIR_SIZE
-	crosshair.Anchored = true
-	crosshair.CanCollide = false
-	crosshair.CanQuery = false
-	crosshair.CanTouch = false
-	crosshair.CastShadow = false
-	crosshair.Massless = true
-	crosshair.Transparency = 1
-	crosshair.Parent = camera
+    if type(result) == "table" then
+        for _, object in pairs(result) do
+            if typeof(object) == "Instance"
+                and object:IsA("BasePart") then
+                return object
+            end
+        end
+    end
 
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.AlwaysOnTop = true
-	gui.LightInfluence = 0
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 100
-	gui.Parent = crosshair
-
-	local img = Instance.new("ImageLabel")
-	img.BackgroundTransparency = 1
-	img.Size = UDim2.fromScale(1, 1)
-	img.Image = CROSSHAIR_IMAGE
-	img.Parent = gui
-
-	updateCrosshair()
-	crosshairConn = RunService.RenderStepped:Connect(updateCrosshair)
+    return nil
 end
 
-local function hideCrosshair()
-	if crosshairConn then
-		crosshairConn:Disconnect()
-		crosshairConn = nil
-	end
-	if crosshair then
-		crosshair:Destroy()
-		crosshair = nil
-	end
+local function connect(record, signal, callback)
+    table.insert(record.connections, signal:Connect(callback))
 end
 
-----------------------------------------------------
--- ANIMATIONS (loaded by the server script at runtime)
-----------------------------------------------------
-local animNames = {
-	Kick1 = "Kickback1", Kick2 = "Kickback2", Kick3 = "Kickback3",
-	Idle = "Idle", Reload = "Reload", Equip = "Equip", Sprint = "Sprint", Bolt = "Bolt",
-	AimIdle = "AimIdle", AimShoot1 = "AimShoot1", AimShoot2 = "AimShoot2", AimShoot3 = "AimShoot3",
-	Jam = "Jam", Unjam = "Unjam", BoltIdle = "BoltIdle",
-}
+local function getPartType(part)
+    if part:IsA("VehicleSeat") then
+        return "Vehicle Seat"
+    elseif part:IsA("Seat") then
+        return "Seat"
+    elseif part:IsA("SpawnLocation") then
+        return "Spawn"
+    elseif part:IsA("TrussPart") then
+        return "Truss"
+    elseif part:IsA("WedgePart") then
+        return "Wedge"
+    elseif part:IsA("CornerWedgePart") then
+        return "Corner"
+    elseif part:IsA("Part") then
+        if part.Shape == Enum.PartType.Ball then
+            return "Ball"
+        elseif part.Shape == Enum.PartType.Cylinder then
+            return "Cylinder"
+        end
+    end
 
--- One-shot animations are ALWAYS re-sent to the server, even if the client thinks they are playing
-local ONE_SHOT = {
-	Reload = true, Bolt = true, Equip = true, Unjam = true, Jam = true,
-	Kickback1 = true, Kickback2 = true, Kickback3 = true,
-	AimShoot1 = true, AimShoot2 = true, AimShoot3 = true,
-}
-
-do
-	local waited = 0
-	while not gun:GetAttribute("AnimsReady") and waited < 10 do
-		waited += task.wait(0.1)
-	end
+    return "Normal"
 end
 
-local function animLength(name)
-	local safe = name:gsub("[^%w_]", "_")
-	return gun:GetAttribute("AnimLen_" .. safe)
+local function isVisible(real)
+    if real.Transparency < 1 then
+        return true
+    end
+
+    if real:IsA("MeshPart") and real.MeshId ~= "" then
+        return true
+    end
+
+    for _, object in ipairs(real:GetDescendants()) do
+        if object:IsA("Decal") or object:IsA("Texture") then
+            if object.Transparency < 1 and object.Texture ~= "" then
+                return true
+            end
+
+        elseif object:IsA("SpecialMesh") then
+            if object.MeshId ~= "" or object.TextureId ~= "" then
+                return true
+            end
+        end
+    end
+
+    return false
 end
 
-local missing = {}
-for _, name in pairs(animNames) do
-	if not animLength(name) then
-		table.insert(missing, name)
-	end
-end
-if #missing > 0 then
-	warn("[Gun] No animation defined for: " .. table.concat(missing, ", "))
-end
+local function syncPartProperties(real, fake)
+    call("SyncColor", {{
+        Part = fake,
+        Color = real.Color
+    }})
 
-local function makeTrack(key)
-	local name = animNames[key]
-	local length = animLength(name)
-	if not length then return nil end
-	return {Name = name, Length = length, IsPlaying = false}
-end
+    call("SyncMaterial", {{
+        Part = fake,
+        Material = real.Material,
+        Transparency = real.Transparency,
+        Reflectance = real.Reflectance
+    }})
 
-local tracks = {}
-
-local shootAnimIndex = 1
-local aimShootIndex = 1
-
--- Sounds
-local sounds = gun:WaitForChild("Handle")
-local equipSound = sounds:WaitForChild("Equip")
-local emptyClickSound = sounds:WaitForChild("Click")
-local fireModeSound = sounds:WaitForChild("FireMode")
-local magOutSound = sounds:WaitForChild("MagOutSound")
-local magInSound = sounds:WaitForChild("MagInSound")
-local boltSound1 = sounds:WaitForChild("BoltSound1")
-local boltSound2 = sounds:WaitForChild("BoltSound2")
-
--- States
-local canShoot = true
-local coolDown = 0.07
-local ammo = 45
-local maxAmmo = 45
-local isReloading = false
-local isSprinting = false
-local actionBusy = false -- true during equip / reload / bolt / unjam
-local isFullAuto = false
-local firing = false
-local hasPlayedClick = false
-local awaitingBolt = false
-local isAiming = false
-local equipped = false
-local RUN_SPEED_THRESHOLD = 16
-local AIM_SEND_INTERVAL = 0.05
-local lastSentState, lastSentAt = nil, 0
-local stateConn
-local equipToken = 0
-
--- Jam
-local isJammed = false
-local jamChance = 0.0052
-
--- Input connections
-local fireDownConn
-local fireUpConn
-local inputBeganConn
-local inputEndedConn
-
-----------------------------------------------------
--- HELPERS
-----------------------------------------------------
-local function loadTracks()
-	tracks = {}
-	for key in pairs(animNames) do
-		tracks[key] = makeTrack(key)
-	end
+    call("SyncResize", {{
+        Part = fake,
+        Size = real.Size,
+        CFrame = real.CFrame
+    }})
 end
 
-local function stopAllAnimations()
-	for _, track in pairs(tracks) do
-		track.IsPlaying = false
-	end
-	animRelay:FireServer("", "StopAll")
+local function syncMesh(fake, mesh)
+    call("SyncMesh", {{
+        Part = fake,
+        MeshType = mesh.MeshType,
+        Scale = mesh.Scale,
+        MeshId = mesh.MeshId,
+        TextureId = mesh.TextureId,
+        Offset = mesh.Offset,
+        VertexColor = mesh.VertexColor
+    }})
 end
 
-local function safePlay(track)
-	if not (equipped and track) then return end
-	if ONE_SHOT[track.Name] or not track.IsPlaying then
-		track.IsPlaying = true
-		animRelay:FireServer(track.Name, "Play")
-	end
+local function syncTexture(fake, object)
+    local data = {
+        Part = fake,
+        Face = object.Face,
+        Texture = object.Texture,
+        Transparency = object.Transparency
+    }
+
+    if object:IsA("Texture") then
+        data.StudsPerTileU = object.StudsPerTileU
+        data.StudsPerTileV = object.StudsPerTileV
+    end
+
+    -- The supplied F3X API does not apply Color3 or texture offsets.
+    call("SyncTexture", {data})
 end
 
-local function currentIdleTrack()
-	if isSprinting then
-		return tracks.Sprint
-	elseif awaitingBolt then
-		return tracks.BoltIdle or tracks.Idle -- empty / bolt not pulled yet
-	elseif isAiming then
-		return tracks.AimIdle
-	else
-		return tracks.Idle
-	end
+local function syncLight(fake, light)
+    local data = {
+        Part = fake,
+        LightType = light.ClassName,
+        Color = light.Color,
+        Range = light.Range,
+        Brightness = light.Brightness,
+        Shadows = light.Shadows
+    }
+
+    if light:IsA("SpotLight") or light:IsA("SurfaceLight") then
+        data.Face = light.Face
+        data.Angle = light.Angle
+    end
+
+    call("SyncLighting", {data})
 end
 
-----------------------------------------------------
--- RELOAD (always releases its lock, keeps a pending bolt)
-----------------------------------------------------
-local function reload()
-	if not equipped or isReloading or isJammed or actionBusy then return end
-	isReloading = true
-	actionBusy = true
-	stopAllAnimations()
-	setMagReloadEvent:FireServer(true)
+local function createLight(fake, light)
+    call("CreateLights", {{
+        Part = fake,
+        LightType = light.ClassName
+    }})
 
-	local wasEmpty = ammo == 0
-	local reloadLength = (tracks.Reload and tracks.Reload.Length) or 1.1
-	local myToken = equipToken
-	safePlay(tracks.Reload)
-	magOutSound:Play()
-	task.wait(reloadLength * 0.55)
-	if equipToken == myToken then
-		magInSound:Play()
-		task.wait(reloadLength * 0.45)
-	end
-
-	-- always release the lock, even if unequipped mid-reload
-	isReloading = false
-	actionBusy = false
-	setMagReloadEvent:FireServer(false)
-	if not equipped or equipToken ~= myToken then return end
-
-	ammo = maxAmmo
-	awaitingBolt = awaitingBolt or wasEmpty
-	safePlay(currentIdleTrack())
+    syncLight(fake, light)
 end
 
-----------------------------------------------------
--- SHOOT
-----------------------------------------------------
-local function onActivated()
-	-- bolt not pulled yet: the gun can't fire until you reload (if empty) and then bolt (F)
-	if equipped and awaitingBolt and not isReloading and not actionBusy then
-		if not hasPlayedClick then
-			emptyClickSound:Play()
-			hasPlayedClick = true
-		end
-		return
-	end
-	if not equipped or not canShoot or ammo <= 0 or isReloading or awaitingBolt or isJammed or isSprinting or actionBusy then return end
+local function syncDecoration(fake, object)
+    local data = {
+        Part = fake,
+        DecorationType = object.ClassName
+    }
 
-	local muzzleCF = barrel and barrel.CFrame
-	local origin = muzzleCF and muzzleCF.Position
-	local baseDir = muzzleCF and muzzleCF:VectorToWorldSpace(BARREL_DIR_LOCAL).Unit
+    if object:IsA("Fire") then
+        data.Color = object.Color
+        data.SecondaryColor = object.SecondaryColor
+        data.Heat = object.Heat
+        data.Size = object.Size
 
-	if math.random() < jamChance then
-		isJammed = true
-		canShoot = false
-		stopAllAnimations()
-		safePlay(tracks.Jam)
-		emptyClickSound:Play()
-		return
-	end
+    elseif object:IsA("Smoke") then
+        data.Color = object.Color
+        data.Opacity = object.Opacity
+        data.RiseVelocity = object.RiseVelocity
+        data.Size = object.Size
 
-	canShoot = false
+    elseif object:IsA("Sparkles") then
+        data.SparkleColor = object.SparkleColor
+    else
+        return
+    end
 
-	if origin and baseDir then
-		local spreadAngle = 0.12
-		local spreadX = math.rad((math.random() - 0.5) * spreadAngle)
-		local spreadY = math.rad((math.random() - 0.5) * spreadAngle)
-		local lookCFrame = CFrame.lookAt(origin, origin + baseDir)
-		local shotDir = (lookCFrame * CFrame.Angles(spreadY, spreadX, 0)).LookVector
-
-		re:FireServer(origin + shotDir * 1000, origin)
-	end
-
-	stopAllAnimations()
-	local shootTrack
-	if isAiming then
-		shootTrack = ({tracks.AimShoot1, tracks.AimShoot2, tracks.AimShoot3})[aimShootIndex]
-		aimShootIndex = aimShootIndex % 3 + 1
-	else
-		shootTrack = ({tracks.Kick1, tracks.Kick2, tracks.Kick3})[shootAnimIndex]
-		shootAnimIndex = shootAnimIndex % 3 + 1
-	end
-	safePlay(shootTrack)
-
-	ammo -= 1
-	if ammo <= 0 then
-		ammo = 0
-		awaitingBolt = true -- last round fired: go to BoltIdle until the bolt is pulled
-	end
-	task.wait(coolDown)
-	if not equipped then return end
-	canShoot = true
-	-- don't cut a reload/bolt that was started during the cooldown
-	if not actionBusy and not isReloading then
-		safePlay(currentIdleTrack())
-	end
+    call("SyncDecorate", {data})
 end
 
-----------------------------------------------------
--- MOVE STATE + AIM
-----------------------------------------------------
-local function updateState()
-	if not equipped then return end
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not hum then return end
+local function createDecoration(fake, object)
+    call("CreateDecorations", {{
+        Part = fake,
+        DecorationType = object.ClassName
+    }})
 
-	local moveState
-	if hum.MoveDirection.Magnitude < 0.1 then
-		moveState = "idle"
-	elseif hum.WalkSpeed <= RUN_SPEED_THRESHOLD then
-		moveState = "walk"
-	else
-		moveState = "run"
-	end
-
-	local sprintingNow = (moveState == "run")
-	if sprintingNow ~= isSprinting then
-		isSprinting = sprintingNow
-		if not actionBusy and not isReloading and canShoot and not isJammed then
-			stopAllAnimations()
-			safePlay(currentIdleTrack())
-		end
-	end
-
-	local stateName
-	if isSprinting then
-		stateName = "sprint"
-	elseif isAiming then
-		stateName = "ads"
-	else
-		stateName = moveState
-	end
-
-	local now = os.clock()
-	if stateName ~= lastSentState or now - lastSentAt >= AIM_SEND_INTERVAL then
-		lastSentState = stateName
-		lastSentAt = now
-		local ray = camera:ScreenPointToRay(mouse.X, mouse.Y)
-		local pitch = math.asin(math.clamp(ray.Direction.Y, -1, 1))
-		aimRelay:FireServer(pitch, stateName)
-	end
+    syncDecoration(fake, object)
 end
 
-----------------------------------------------------
--- EQUIP
-----------------------------------------------------
-local function onEquipped()
-	equipped = true
-	equipToken += 1
-	local myToken = equipToken
+local function addVisual(record, object)
+    if record.visuals[object] then
+        return
+    end
 
-	local char = player.Character or player.CharacterAdded:Wait()
-	char:WaitForChild("Humanoid")
-	if equipToken ~= myToken then return end
+    local fake = record.fake
 
-	-- clean slate every equip, so nothing stays locked from a previous hold
-	isReloading = false
-	isJammed = false
-	awaitingBolt = awaitingBolt -- a pending bolt survives holstering
-	canShoot = true
+    if not object.Parent or not fake.Parent then
+        return
+    end
 
-	loadTracks()
-	showCrosshair()
-	UIS.MouseIconEnabled = false
+    record.visuals[object] = true
 
-	if stateConn then stateConn:Disconnect() end
-	lastSentState = nil
-	stateConn = RunService.RenderStepped:Connect(updateState)
-	updateCrosshair()
-	actionBusy = true
-	stopAllAnimations()
-	equipSound:Play()
-	safePlay(tracks.Equip)
-	task.wait(tracks.Equip and tracks.Equip.Length or 0)
-	if not equipped or equipToken ~= myToken then return end
-	actionBusy = false
-	safePlay(currentIdleTrack())
+    if object:IsA("SpecialMesh") then
+        call("CreateMeshes", {{
+            Part = fake
+        }})
 
-	------------------------------------------------
-	-- FIRE INPUT
-	------------------------------------------------
-	fireDownConn = mouse.Button1Down:Connect(function()
-		if not equipped then return end
-		firing = true
+        syncMesh(fake, object)
 
-		if isFullAuto then
-			task.spawn(function()
-				while firing and equipped do
-					if ammo > 0 then
-						onActivated()
-					elseif not hasPlayedClick then
-						emptyClickSound:Play()
-						hasPlayedClick = true
-					end
-					task.wait(coolDown)
-				end
-			end)
-		else
-			if ammo > 0 then
-				onActivated()
-			else
-				emptyClickSound:Play()
-			end
-		end
-	end)
+        for _, property in ipairs({
+            "MeshType", "Scale", "MeshId",
+            "TextureId", "Offset", "VertexColor"
+        }) do
+            connect(record,
+                object:GetPropertyChangedSignal(property),
+                function()
+                    syncMesh(fake, object)
+                end
+            )
+        end
 
-	fireUpConn = mouse.Button1Up:Connect(function()
-		firing = false
-		hasPlayedClick = false
-	end)
+    elseif object:IsA("Decal") or object:IsA("Texture") then
+        call("CreateTextures", {{
+            Part = fake,
+            Face = object.Face,
+            TextureType = object.ClassName
+        }})
 
-	------------------------------------------------
-	-- INPUT
-	------------------------------------------------
-	inputBeganConn = UIS.InputBegan:Connect(function(input, gp)
-		if gp or not equipped then return end
+        syncTexture(fake, object)
 
-		if input.KeyCode == Enum.KeyCode.R then
-			reload()
+        for _, property in ipairs({
+            "Texture", "Transparency"
+        }) do
+            connect(record,
+                object:GetPropertyChangedSignal(property),
+                function()
+                    syncTexture(fake, object)
+                end
+            )
+        end
 
-		elseif input.KeyCode == Enum.KeyCode.G then
-			isFullAuto = not isFullAuto
-			fireModeSound:Play()
+        if object:IsA("Texture") then
+            for _, property in ipairs({
+                "StudsPerTileU", "StudsPerTileV"
+            }) do
+                connect(record,
+                    object:GetPropertyChangedSignal(property),
+                    function()
+                        syncTexture(fake, object)
+                    end
+                )
+            end
+        end
 
-		elseif input.KeyCode == Enum.KeyCode.F then
-			if isJammed and not actionBusy then
-				isJammed = false
-				actionBusy = true
-				stopAllAnimations()
-				safePlay(tracks.Unjam)
-				boltSound1:Play()
-				task.wait(tracks.Unjam and tracks.Unjam.Length or 0)
-				actionBusy = false
-				if equipped then
-					canShoot = true
-					safePlay(currentIdleTrack())
-				end
+    elseif object:IsA("PointLight")
+        or object:IsA("SpotLight")
+        or object:IsA("SurfaceLight") then
 
-			elseif awaitingBolt and ammo > 0 and not actionBusy and not isReloading then
-				awaitingBolt = false
-				actionBusy = true
-				stopAllAnimations()
-				safePlay(tracks.Bolt)
+        createLight(fake, object)
 
-				local d = tracks.Bolt and tracks.Bolt.Length or 0
-				task.delay(d / 3, function()
-					if equipped then
-						boltSound2:Play()
-						task.delay(0.4, function()
-							if equipped then
-								boltSound2:Play()
-							end
-						end)
-					end
-				end)
+        for _, property in ipairs({
+            "Color", "Brightness", "Range",
+            "Shadows", "Enabled", "Face", "Angle"
+        }) do
+            connect(record,
+                object:GetPropertyChangedSignal(property),
+                function()
+                    syncLight(fake, object)
+                end
+            )
+        end
 
-				task.wait(d)
-				actionBusy = false
-				if equipped then
-					safePlay(currentIdleTrack())
-				end
-			end
+    elseif object:IsA("Fire")
+        or object:IsA("Smoke")
+        or object:IsA("Sparkles") then
 
-		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-			isAiming = true
-			if not isSprinting and not isReloading and not actionBusy then
-				stopAllAnimations()
-				safePlay(currentIdleTrack())
-			end
-		end
-	end)
+        createDecoration(fake, object)
 
-	inputEndedConn = UIS.InputEnded:Connect(function(input)
-		if not equipped then return end
-		if input.UserInputType == Enum.UserInputType.MouseButton2 then
-			isAiming = false
-			if not isSprinting and not isReloading and not actionBusy then
-				stopAllAnimations()
-				safePlay(currentIdleTrack())
-			end
-		end
-	end)
+        local properties
+
+        if object:IsA("Fire") then
+            properties = {"Color", "SecondaryColor", "Heat", "Size"}
+
+        elseif object:IsA("Smoke") then
+            properties = {"Color", "Opacity", "RiseVelocity", "Size"}
+
+        else
+            properties = {"SparkleColor"}
+        end
+
+        for _, property in ipairs(properties) do
+            connect(record,
+                object:GetPropertyChangedSignal(property),
+                function()
+                    syncDecoration(fake, object)
+                end
+            )
+        end
+    end
 end
 
-----------------------------------------------------
--- UNEQUIP
-----------------------------------------------------
-gun.Equipped:Connect(onEquipped)
+local function hideLocalPart(record, real)
+    record.originalTransparency = real.LocalTransparencyModifier
+    real.LocalTransparencyModifier = 1
+end
 
-gun.Destroying:Connect(function()
-	UIS.MouseIconEnabled = true
+local function removePart(real)
+    local record = partMap[real]
+
+    if not record then
+        return
+    end
+
+    partMap[real] = nil
+
+    for _, connection in ipairs(record.connections) do
+        connection:Disconnect()
+    end
+
+    if real.Parent and record.originalTransparency ~= nil then
+        real.LocalTransparencyModifier = record.originalTransparency
+    end
+
+    if record.fake and record.fake.Parent then
+        call("Remove", {record.fake})
+    end
+end
+
+local function trackChanges(record, real)
+    local fake = record.fake
+
+    local function update()
+        if not real.Parent or not fake.Parent then
+            return
+        end
+
+        syncPartProperties(real, fake)
+    end
+
+    for _, property in ipairs({
+        "Color", "Material", "Transparency",
+        "Reflectance", "Size"
+    }) do
+        connect(record,
+            real:GetPropertyChangedSignal(property),
+            update
+        )
+    end
+end
+
+local function syncPart(real)
+    if not currentCharacter
+        or not real:IsA("BasePart")
+        or real.Name == "HumanoidRootPart"
+        or partMap[real]
+        or not real:IsDescendantOf(currentCharacter)
+        or not isVisible(real) then
+        return
+    end
+
+    task.spawn(function()
+        if not currentCharacter
+            or not real:IsDescendantOf(currentCharacter)
+            or partMap[real] then
+            return
+        end
+
+        local result = call(
+            "CreatePart",
+            getPartType(real),
+            real.CFrame,
+            workspace
+        )
+
+        local fake = getCreatedPart(result)
+
+        if not fake then
+            return
+        end
+
+        if not currentCharacter
+            or not real:IsDescendantOf(currentCharacter) then
+            call("Remove", {fake})
+            return
+        end
+
+        local record = {
+            fake = fake,
+            connections = {},
+            visuals = {},
+            originalTransparency = real.LocalTransparencyModifier,
+            lastCFrame = real.CFrame
+        }
+
+        partMap[real] = record
+
+        call("SyncAnchor", {{
+            Part = fake,
+            Anchored = true
+        }})
+
+        call("SyncCollision", {{
+            Part = fake,
+            CanCollide = false
+        }})
+
+        syncPartProperties(real, fake)
+        hideLocalPart(record, real)
+        trackChanges(record, real)
+
+        -- Initial mesh, texture, light and decoration setup.
+        for _, object in ipairs(real:GetDescendants()) do
+            addVisual(record, object)
+        end
+
+        -- Handle visual objects added after initial creation.
+        connect(record, real.DescendantAdded, function(object)
+            task.defer(function()
+                if partMap[real] == record then
+                    addVisual(record, object)
+                end
+            end)
+        end)
+
+        -- Remove the replica if the source leaves the character.
+        connect(record, real.AncestryChanged, function()
+            task.defer(function()
+                if currentCharacter
+                    and not real:IsDescendantOf(currentCharacter) then
+                    removePart(real)
+                end
+            end)
+        end)
+    end)
+end
+
+local function cleanupCharacter()
+    if moveConnection then
+        moveConnection:Disconnect()
+        moveConnection = nil
+    end
+
+    local removePacket = {}
+
+    for real, record in pairs(partMap) do
+        for _, connection in ipairs(record.connections) do
+            connection:Disconnect()
+        end
+
+        if real.Parent and record.originalTransparency ~= nil then
+            real.LocalTransparencyModifier = record.originalTransparency
+        end
+
+        if record.fake and record.fake.Parent then
+            table.insert(removePacket, record.fake)
+        end
+    end
+
+    table.clear(partMap)
+
+    if #removePacket > 0 then
+        call("Remove", removePacket)
+    end
+
+    for _, connection in ipairs(characterConnections) do
+        connection:Disconnect()
+    end
+
+    table.clear(characterConnections)
+end
+
+local function setupCharacter(character)
+    cleanupCharacter()
+
+    currentCharacter = character
+
+    local humanoid = character:WaitForChild("Humanoid")
+
+    -- Optional HDAdmin invisibility command.
+    task.spawn(function()
+        local hd = ReplicatedStorage:FindFirstChild("HDAdmin")
+            or ReplicatedStorage:FindFirstChild("HDAdminHDClient")
+
+        if not hd then
+            return
+        end
+
+        local client = hd:FindFirstChild("HDClient")
+        local signals = hd:FindFirstChild("Signals")
+            or (client and client:FindFirstChild("Signals"))
+
+        local request = signals and signals:FindFirstChild(
+            "RequestCommandSilent"
+        )
+
+        if request and request:IsA("RemoteFunction") then
+            pcall(function()
+                request:InvokeServer(";invisible me")
+            end)
+        end
+    end)
+
+    -- Initial character and equipped Tool parts.
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("BasePart") then
+            syncPart(object)
+        end
+    end
+
+    table.insert(characterConnections,
+        character.DescendantAdded:Connect(function(object)
+            if object:IsA("BasePart") then
+                syncPart(object)
+            end
+        end)
+    )
+
+    table.insert(characterConnections,
+        humanoid.Died:Connect(cleanupCharacter)
+    )
+
+    -- Continuously synchronize movement.
+    moveConnection = RunService.RenderStepped:Connect(function()
+        if not currentCharacter or sending then
+            return
+        end
+
+        local now = os.clock()
+
+        if now - lastSend < SEND_RATE then
+            return
+        end
+
+        lastSend = now
+
+        local changes = {}
+
+        for real, record in pairs(partMap) do
+            local fake = record.fake
+
+            if real.Parent
+                and fake
+                and fake.Parent
+                and real:IsDescendantOf(currentCharacter) then
+
+                local current = real.CFrame
+                local previous = record.lastCFrame
+
+                if not previous
+                    or (current.Position - previous.Position).Magnitude > 0.01
+                    or (current.LookVector - previous.LookVector).Magnitude > 0.01 then
+
+                    record.lastCFrame = current
+
+                    table.insert(changes, {
+                        Part = fake,
+                        CFrame = current
+                    })
+                end
+            end
+        end
+
+        if #changes > 0 then
+            sending = true
+
+            task.spawn(function()
+                call("SyncMove", changes)
+                sending = false
+            end)
+        end
+    end)
+end
+
+player.CharacterRemoving:Connect(function()
+    currentCharacter = nil
+    cleanupCharacter()
 end)
 
-gun.Unequipped:Connect(function()
-	equipped = false
-	equipToken += 1
-	isSprinting = false
-	actionBusy = false
-	isReloading = false
-	if stateConn then
-		stateConn:Disconnect()
-		stateConn = nil
-	end
-	firing = false
-	isAiming = false
-	isJammed = false
-	canShoot = true
+player.CharacterAdded:Connect(setupCharacter)
 
-	for _, conn in ipairs({fireDownConn, fireUpConn, inputBeganConn, inputEndedConn}) do
-		if conn then conn:Disconnect() end
-	end
-	fireDownConn, fireUpConn, inputBeganConn, inputEndedConn = nil, nil, nil, nil
-
-	hideCrosshair()
-	UIS.MouseIconEnabled = true
-	stopAllAnimations()
-end)]] end) then
-	warn("Could not set Source of Shoot (only works when run from the Studio command bar)")
-end
-o[3].Parent = o[1]
-
-o[4] = Instance.new("Script")
-o[4].Name = "Holster"
-if not pcall(function() o[4].Source = [[
-wait(0.5)
-local tool = script.Parent
-
--- Exact name of the accessory to hide while the tool is equipped
-local accessoryName = "AK"
-local accessory = nil
-
--- Stores each object's original values so unequipping restores them exactly
-local originals = {}
-
-local function findAccessory(character)
-	for _, child in ipairs(character:GetChildren()) do
-		if child:IsA("Accessory") and child.Name == accessoryName then
-			return child
-		end
-	end
-	return nil
+if player.Character then
+    setupCharacter(player.Character)
 end
 
--- Remember an original property value (only the first time we see it)
-local function remember(instance, property)
-	originals[instance] = originals[instance] or {}
-	if originals[instance][property] == nil then
-		originals[instance][property] = instance[property]
-	end
-end
-
--- Hide one object, saving its original state
-local function hide(obj)
-	if obj:IsA("BasePart") 
-		-- Covers Part, MeshPart, UnionOperation, and the Handle.
-		-- SpecialMesh / SurfaceAppearance / CharacterMesh follow their parent
-		-- part's Transparency, so they don't need separate handling.
-		or obj:IsA("Mesh") then
-		remember(obj, "Transparency")
-		obj.Transparency = 1
-
-	elseif obj:IsA("Decal") or obj:IsA("Texture") then
-		remember(obj, "Transparency")
-		obj.Transparency = 1
-
-	elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam")
-		or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles")
-		or obj:IsA("Light") or obj:IsA("Highlight") then
-		remember(obj, "Enabled")
-		obj.Enabled = false
-
-	elseif obj:IsA("SurfaceGui") or obj:IsA("BillboardGui") then
-		remember(obj, "Enabled")
-		obj.Enabled = false
-
-	elseif obj:IsA("GuiObject") then
-		remember(obj, "Visible")
-		obj.Visible = false
-	end
-end
-
--- Restore one object to its saved state
-local function restore(obj)
-	local saved = originals[obj]
-	if not saved then return end
-	for property, value in pairs(saved) do
-		pcall(function()
-			obj[property] = value
-		end)
-	end
-end
-
-local function setAccessoryVisibility(isVisible)
-	if not accessory then return end
-
-	local action = isVisible and restore or hide
-	action(accessory) -- the accessory itself, in case it's an object we handle
-	for _, descendant in ipairs(accessory:GetDescendants()) do
-		action(descendant)
-	end
-
-	if isVisible then
-		originals = {} -- clear so a fresh equip captures current values
-	end
-end
-
-tool.Equipped:Connect(function()
-	local character = tool.Parent
-	if not character then return end
-
-	accessory = findAccessory(character)
-	if accessory then
-		setAccessoryVisibility(false)
-	end
-end)
-
-tool.Unequipped:Connect(function()
-	if accessory then
-		setAccessoryVisibility(true)
-		accessory = nil
-	end
-end)
-
-tool.AncestryChanged:Connect(function()
-	if not tool:IsDescendantOf(game) and accessory then
-		setAccessoryVisibility(true)
-		accessory = nil
-	end
-end)]] end) then
-	warn("Could not set Source of Holster (only works when run from the Studio command bar)")
-end
-o[4].Parent = o[1]
-
-o[5] = Instance.new("BillboardGui")
-o[5].Name = "PointGui"
-o[5].Parent = o[1]
-
-o[6] = Instance.new("TextLabel")
-o[6].Name = "PointLbl"
-o[6].Parent = o[5]
-
-o[7] = Instance.new("RemoteEvent")
-o[7].Name = "AnimRelay"
-o[7].Parent = o[1]
-
-o[8] = Instance.new("RemoteEvent")
-o[8].Name = "MagStuffRemote"
-o[8].Parent = o[1]
-
-o[9] = Instance.new("RemoteEvent")
-o[9].Name = "RemoteEvent"
-o[9].Parent = o[1]
-
-o[10] = Instance.new("Folder")
-o[10].Name = "GunParts"
-o[10].Parent = o[1]
-
-o[11] = Instance.new("Part")
-o[11].Name = "BulletHolePart"
-o[11].Size = Vector3.new(0.153067291, 0.153067291, 0.00100000005)
-o[11].CFrame = CFrame.new(-83.4064636, 7.72025108, -22.1735649, -6.79895663e-07, -9.17352907e-07, -1.00000024, -5.78745905e-08, 1.00000048, -4.27477289e-07, 1.00000048, 6.15650535e-08, -6.63020899e-07)
-o[11].CanCollide = false
-o[11].CanTouch = false
-o[11].CanQuery = false
-o[11].Transparency = 1
-o[11].Parent = o[10]
-
-o[12] = Instance.new("Decal")
-o[12].Name = "Decal"
-o[12].Texture = "rbxassetid://6904702445"
-o[12].Parent = o[11]
-
-o[13] = Instance.new("Part")
-o[13].Name = "DustPart"
-o[13].Size = Vector3.new(0.224999994, 0.224999994, 0.224999994)
-o[13].CFrame = CFrame.new(-83.1540527, 7.6391468, -22.1857491, -6.74307728e-07, -8.27945939e-07, -1.00000024, -5.97372392e-08, 1.00000036, -5.46686579e-07, 1.00000036, 6.15650535e-08, -6.68608834e-07)
-o[13].CanCollide = false
-o[13].CanTouch = false
-o[13].CanQuery = false
-o[13].Transparency = 1
-o[13].Parent = o[10]
-
-o[14] = Instance.new("Sound")
-o[14].Name = "DustSound"
-o[14].SoundId = "rbxassetid://4427236368"
-o[14].Volume = 3.51600003
-o[14].Parent = o[13]
-
-o[15] = Instance.new("ParticleEmitter")
-o[15].Name = "ParticleEmitter"
-o[15].Parent = o[13]
-
-o[16] = Instance.new("UnionOperation")
-o[16].Name = "Shell762U"
-o[16].Size = Vector3.new(0.0500028506, 0.0500004664, 0.199170351)
-o[16].CFrame = CFrame.new(-84.1423187, 7.74231291, -22.1888695, -1.79812616e-07, -1.22756762e-06, -1.00000024, -0.422618479, 0.906308115, -7.85105044e-07, 0.906308115, 0.422618389, -6.81647123e-07)
-o[16].Material = Enum.Material.SmoothPlastic
-o[16].Color = Color3.new(0.368627459, 0.36470589, 0.337254912)
-o[16].Parent = o[10]
-
-o[17] = Instance.new("Script")
-o[17].Name = "Script"
-o[17].Enabled = false
-if not pcall(function() o[17].Source = [[
-script.Parent.Touched:Connect(function(hit)
-	if hit.Name ~= "Chamber" then
-	lol = math.random(1,3)
-	if lol == 1 then
-		script.Parent.Sound.Playing = true
-	elseif lol == 2 then
-		script.Parent.Sound1.Playing = true
-		elseif lol == 3 then
-		script.Parent.Sound2.Playing = true
-	end
-	script.Disabled = true
-	wait(5)
-	script.Parent:Destroy()
-	end
-end)]] end) then
-	warn("Could not set Source of Script (only works when run from the Studio command bar)")
-end
-o[17].Parent = o[16]
-
-o[18] = Instance.new("Sound")
-o[18].Name = "Sound"
-o[18].SoundId = "rbxassetid://248866453"
-o[18].Volume = 5
-o[18].RollOffMinDistance = 1
-o[18].RollOffMaxDistance = 8
-o[18].Parent = o[16]
-
-o[19] = Instance.new("Sound")
-o[19].Name = "Sound2"
-o[19].SoundId = "rbxassetid://248866453"
-o[19].Volume = 5
-o[19].PlaybackSpeed = 1.20000005
-o[19].RollOffMinDistance = 1
-o[19].RollOffMaxDistance = 8
-o[19].Parent = o[16]
-
-o[20] = Instance.new("Sound")
-o[20].Name = "Sound1"
-o[20].SoundId = "rbxassetid://248866453"
-o[20].Volume = 5
-o[20].PlaybackSpeed = 1.5
-o[20].RollOffMinDistance = 1
-o[20].RollOffMaxDistance = 8
-o[20].Parent = o[16]
-
-o[21] = Instance.new("ScreenGui")
-o[21].Name = "GunScreenGui"
-o[21].Parent = o[1]
-
-o[22] = Instance.new("TextLabel")
-o[22].Name = "AmmoLbl"
-o[22].Parent = o[21]
-
-o[23] = Instance.new("Folder")
-o[23].Name = "Animations"
-o[23].Parent = o[1]
-
-o[24] = Instance.new("KeyframeSequence")
-o[24].Name = "Equip"
-o[24].Parent = o[23]
-
-o[25] = Instance.new("Keyframe")
-o[25].Name = "Keyframe"
-o[25].Parent = o[24]
-
-o[26] = Instance.new("Pose")
-o[26].Name = "HumanoidRootPart"
-o[26].Parent = o[25]
-
-o[27] = Instance.new("Pose")
-o[27].Name = "Torso"
-o[27].Parent = o[26]
-
-o[28] = Instance.new("Pose")
-o[28].Name = "Right Arm"
-o[28].Parent = o[27]
-
-o[29] = Instance.new("Pose")
-o[29].Name = "Left Arm"
-o[29].Parent = o[27]
-
-o[30] = Instance.new("IntValue")
-o[30].Name = "Null"
-o[30].Parent = o[27]
-
-o[31] = Instance.new("IntValue")
-o[31].Name = "Null"
-o[31].Parent = o[26]
-
-o[32] = Instance.new("Keyframe")
-o[32].Name = "Keyframe"
-o[32].Parent = o[24]
-
-o[33] = Instance.new("Pose")
-o[33].Name = "HumanoidRootPart"
-o[33].Parent = o[32]
-
-o[34] = Instance.new("Pose")
-o[34].Name = "Torso"
-o[34].Parent = o[33]
-
-o[35] = Instance.new("Pose")
-o[35].Name = "Left Arm"
-o[35].Parent = o[34]
-
-o[36] = Instance.new("Pose")
-o[36].Name = "Right Arm"
-o[36].Parent = o[34]
-
-o[37] = Instance.new("IntValue")
-o[37].Name = "Null"
-o[37].Parent = o[34]
-
-o[38] = Instance.new("IntValue")
-o[38].Name = "Null"
-o[38].Parent = o[33]
-
-o[39] = Instance.new("KeyframeSequence")
-o[39].Name = "AimShoot3"
-o[39].Parent = o[23]
-
-o[40] = Instance.new("Keyframe")
-o[40].Name = "Keyframe"
-o[40].Parent = o[39]
-
-o[41] = Instance.new("Pose")
-o[41].Name = "HumanoidRootPart"
-o[41].Parent = o[40]
-
-o[42] = Instance.new("Pose")
-o[42].Name = "Torso"
-o[42].Parent = o[41]
-
-o[43] = Instance.new("Pose")
-o[43].Name = "Left Arm"
-o[43].Parent = o[42]
-
-o[44] = Instance.new("Pose")
-o[44].Name = "Head"
-o[44].Parent = o[42]
-
-o[45] = Instance.new("Pose")
-o[45].Name = "Right Arm"
-o[45].Parent = o[42]
-
-o[46] = Instance.new("Pose")
-o[46].Name = "Handle"
-o[46].Parent = o[45]
-
-o[47] = Instance.new("Pose")
-o[47].Name = "Bolt"
-o[47].Parent = o[46]
-
-o[48] = Instance.new("IntValue")
-o[48].Name = "Null"
-o[48].Parent = o[46]
-
-o[49] = Instance.new("IntValue")
-o[49].Name = "Null"
-o[49].Parent = o[42]
-
-o[50] = Instance.new("IntValue")
-o[50].Name = "Null"
-o[50].Parent = o[41]
-
-o[51] = Instance.new("Keyframe")
-o[51].Name = "Keyframe"
-o[51].Parent = o[39]
-
-o[52] = Instance.new("Pose")
-o[52].Name = "HumanoidRootPart"
-o[52].Parent = o[51]
-
-o[53] = Instance.new("Pose")
-o[53].Name = "Torso"
-o[53].Parent = o[52]
-
-o[54] = Instance.new("Pose")
-o[54].Name = "Right Arm"
-o[54].Parent = o[53]
-
-o[55] = Instance.new("Pose")
-o[55].Name = "Handle"
-o[55].Parent = o[54]
-
-o[56] = Instance.new("Pose")
-o[56].Name = "Bolt"
-o[56].Parent = o[55]
-
-o[57] = Instance.new("IntValue")
-o[57].Name = "Null"
-o[57].Parent = o[55]
-
-o[58] = Instance.new("Pose")
-o[58].Name = "Left Arm"
-o[58].Parent = o[53]
-
-o[59] = Instance.new("IntValue")
-o[59].Name = "Null"
-o[59].Parent = o[53]
-
-o[60] = Instance.new("IntValue")
-o[60].Name = "Null"
-o[60].Parent = o[52]
-
-o[61] = Instance.new("Keyframe")
-o[61].Name = "Keyframe"
-o[61].Parent = o[39]
-
-o[62] = Instance.new("Pose")
-o[62].Name = "HumanoidRootPart"
-o[62].Parent = o[61]
-
-o[63] = Instance.new("Pose")
-o[63].Name = "Torso"
-o[63].Parent = o[62]
-
-o[64] = Instance.new("Pose")
-o[64].Name = "Head"
-o[64].Parent = o[63]
-
-o[65] = Instance.new("Pose")
-o[65].Name = "Right Arm"
-o[65].Parent = o[63]
-
-o[66] = Instance.new("Pose")
-o[66].Name = "Handle"
-o[66].Parent = o[65]
-
-o[67] = Instance.new("Pose")
-o[67].Name = "Bolt"
-o[67].Parent = o[66]
-
-o[68] = Instance.new("IntValue")
-o[68].Name = "Null"
-o[68].Parent = o[66]
-
-o[69] = Instance.new("Pose")
-o[69].Name = "Left Arm"
-o[69].Parent = o[63]
-
-o[70] = Instance.new("IntValue")
-o[70].Name = "Null"
-o[70].Parent = o[63]
-
-o[71] = Instance.new("IntValue")
-o[71].Name = "Null"
-o[71].Parent = o[62]
-
-o[72] = Instance.new("KeyframeSequence")
-o[72].Name = "Kickback1"
-o[72].Parent = o[23]
-
-o[73] = Instance.new("Keyframe")
-o[73].Name = "Keyframe"
-o[73].Parent = o[72]
-
-o[74] = Instance.new("Pose")
-o[74].Name = "HumanoidRootPart"
-o[74].Parent = o[73]
-
-o[75] = Instance.new("Pose")
-o[75].Name = "Torso"
-o[75].Parent = o[74]
-
-o[76] = Instance.new("IntValue")
-o[76].Name = "Null"
-o[76].Parent = o[75]
-
-o[77] = Instance.new("Pose")
-o[77].Name = "Left Arm"
-o[77].Parent = o[75]
-
-o[78] = Instance.new("IntValue")
-o[78].Name = "Null"
-o[78].Parent = o[74]
-
-o[79] = Instance.new("Keyframe")
-o[79].Name = "Keyframe"
-o[79].Parent = o[72]
-
-o[80] = Instance.new("Pose")
-o[80].Name = "HumanoidRootPart"
-o[80].Parent = o[79]
-
-o[81] = Instance.new("Pose")
-o[81].Name = "Torso"
-o[81].Parent = o[80]
-
-o[82] = Instance.new("Pose")
-o[82].Name = "Right Arm"
-o[82].Parent = o[81]
-
-o[83] = Instance.new("IntValue")
-o[83].Name = "Null"
-o[83].Parent = o[82]
-
-o[84] = Instance.new("Pose")
-o[84].Name = "Handle"
-o[84].Parent = o[82]
-
-o[85] = Instance.new("Pose")
-o[85].Name = "Bolt"
-o[85].Parent = o[84]
-
-o[86] = Instance.new("IntValue")
-o[86].Name = "Null"
-o[86].Parent = o[84]
-
-o[87] = Instance.new("IntValue")
-o[87].Name = "Null"
-o[87].Parent = o[81]
-
-o[88] = Instance.new("IntValue")
-o[88].Name = "Null"
-o[88].Parent = o[80]
-
-o[89] = Instance.new("Keyframe")
-o[89].Name = "Keyframe"
-o[89].Parent = o[72]
-
-o[90] = Instance.new("Pose")
-o[90].Name = "HumanoidRootPart"
-o[90].Parent = o[89]
-
-o[91] = Instance.new("Pose")
-o[91].Name = "Torso"
-o[91].Parent = o[90]
-
-o[92] = Instance.new("Pose")
-o[92].Name = "Left Arm"
-o[92].Parent = o[91]
-
-o[93] = Instance.new("Pose")
-o[93].Name = "Right Arm"
-o[93].Parent = o[91]
-
-o[94] = Instance.new("Pose")
-o[94].Name = "Handle"
-o[94].Parent = o[93]
-
-o[95] = Instance.new("Pose")
-o[95].Name = "Bolt"
-o[95].Parent = o[94]
-
-o[96] = Instance.new("IntValue")
-o[96].Name = "Null"
-o[96].Parent = o[91]
-
-o[97] = Instance.new("IntValue")
-o[97].Name = "Null"
-o[97].Parent = o[90]
-
-o[98] = Instance.new("Keyframe")
-o[98].Name = "Keyframe"
-o[98].Parent = o[72]
-
-o[99] = Instance.new("Pose")
-o[99].Name = "HumanoidRootPart"
-o[99].Parent = o[98]
-
-o[100] = Instance.new("IntValue")
-o[100].Name = "Null"
-o[100].Parent = o[99]
-
-o[101] = Instance.new("Pose")
-o[101].Name = "Torso"
-o[101].Parent = o[99]
-
-o[102] = Instance.new("IntValue")
-o[102].Name = "Null"
-o[102].Parent = o[101]
-
-o[103] = Instance.new("Pose")
-o[103].Name = "Right Arm"
-o[103].Parent = o[101]
-
-o[104] = Instance.new("Pose")
-o[104].Name = "Handle"
-o[104].Parent = o[103]
-
-o[105] = Instance.new("Pose")
-o[105].Name = "Left Arm"
-o[105].Parent = o[101]
-
-o[106] = Instance.new("Keyframe")
-o[106].Name = "Keyframe"
-o[106].Parent = o[72]
-
-o[107] = Instance.new("Pose")
-o[107].Name = "HumanoidRootPart"
-o[107].Parent = o[106]
-
-o[108] = Instance.new("IntValue")
-o[108].Name = "Null"
-o[108].Parent = o[107]
-
-o[109] = Instance.new("Pose")
-o[109].Name = "Torso"
-o[109].Parent = o[107]
-
-o[110] = Instance.new("IntValue")
-o[110].Name = "Null"
-o[110].Parent = o[109]
-
-o[111] = Instance.new("Pose")
-o[111].Name = "Right Arm"
-o[111].Parent = o[109]
-
-o[112] = Instance.new("Pose")
-o[112].Name = "Handle"
-o[112].Parent = o[111]
-
-o[113] = Instance.new("IntValue")
-o[113].Name = "Null"
-o[113].Parent = o[112]
-
-o[114] = Instance.new("Pose")
-o[114].Name = "Bolt"
-o[114].Parent = o[112]
-
-o[115] = Instance.new("KeyframeSequence")
-o[115].Name = "ProneShoot3"
-o[115].Parent = o[23]
-
-o[116] = Instance.new("Keyframe")
-o[116].Name = "Keyframe"
-o[116].Parent = o[115]
-
-o[117] = Instance.new("Pose")
-o[117].Name = "HumanoidRootPart"
-o[117].Parent = o[116]
-
-o[118] = Instance.new("IntValue")
-o[118].Name = "Null"
-o[118].Parent = o[117]
-
-o[119] = Instance.new("Pose")
-o[119].Name = "Torso"
-o[119].Parent = o[117]
-
-o[120] = Instance.new("Pose")
-o[120].Name = "Left Arm"
-o[120].Parent = o[119]
-
-o[121] = Instance.new("Pose")
-o[121].Name = "Head"
-o[121].Parent = o[119]
-
-o[122] = Instance.new("Pose")
-o[122].Name = "Right Arm"
-o[122].Parent = o[119]
-
-o[123] = Instance.new("Pose")
-o[123].Name = "Handle"
-o[123].Parent = o[122]
-
-o[124] = Instance.new("Pose")
-o[124].Name = "Bolt"
-o[124].Parent = o[123]
-
-o[125] = Instance.new("IntValue")
-o[125].Name = "Null"
-o[125].Parent = o[119]
-
-o[126] = Instance.new("Keyframe")
-o[126].Name = "Keyframe"
-o[126].Parent = o[115]
-
-o[127] = Instance.new("Pose")
-o[127].Name = "HumanoidRootPart"
-o[127].Parent = o[126]
-
-o[128] = Instance.new("Pose")
-o[128].Name = "Torso"
-o[128].Parent = o[127]
-
-o[129] = Instance.new("Pose")
-o[129].Name = "Right Arm"
-o[129].Parent = o[128]
-
-o[130] = Instance.new("Pose")
-o[130].Name = "Handle"
-o[130].Parent = o[129]
-
-o[131] = Instance.new("Pose")
-o[131].Name = "Bolt"
-o[131].Parent = o[130]
-
-o[132] = Instance.new("IntValue")
-o[132].Name = "Null"
-o[132].Parent = o[130]
-
-o[133] = Instance.new("Pose")
-o[133].Name = "Left Arm"
-o[133].Parent = o[128]
-
-o[134] = Instance.new("IntValue")
-o[134].Name = "Null"
-o[134].Parent = o[128]
-
-o[135] = Instance.new("IntValue")
-o[135].Name = "Null"
-o[135].Parent = o[127]
-
-o[136] = Instance.new("Keyframe")
-o[136].Name = "Keyframe"
-o[136].Parent = o[115]
-
-o[137] = Instance.new("Pose")
-o[137].Name = "HumanoidRootPart"
-o[137].Parent = o[136]
-
-o[138] = Instance.new("IntValue")
-o[138].Name = "Null"
-o[138].Parent = o[137]
-
-o[139] = Instance.new("Pose")
-o[139].Name = "Torso"
-o[139].Parent = o[137]
-
-o[140] = Instance.new("Pose")
-o[140].Name = "Head"
-o[140].Parent = o[139]
-
-o[141] = Instance.new("Pose")
-o[141].Name = "Left Arm"
-o[141].Parent = o[139]
-
-o[142] = Instance.new("Pose")
-o[142].Name = "Right Arm"
-o[142].Parent = o[139]
-
-o[143] = Instance.new("Pose")
-o[143].Name = "Handle"
-o[143].Parent = o[142]
-
-o[144] = Instance.new("Pose")
-o[144].Name = "Bolt"
-o[144].Parent = o[143]
-
-o[145] = Instance.new("IntValue")
-o[145].Name = "Null"
-o[145].Parent = o[139]
-
-o[146] = Instance.new("KeyframeSequence")
-o[146].Name = "Idle"
-o[146].Parent = o[23]
-
-o[147] = Instance.new("Keyframe")
-o[147].Name = "Keyframe"
-o[147].Parent = o[146]
-
-o[148] = Instance.new("Pose")
-o[148].Name = "HumanoidRootPart"
-o[148].Parent = o[147]
-
-o[149] = Instance.new("IntValue")
-o[149].Name = "Null"
-o[149].Parent = o[148]
-
-o[150] = Instance.new("Pose")
-o[150].Name = "Torso"
-o[150].Parent = o[148]
-
-o[151] = Instance.new("IntValue")
-o[151].Name = "Null"
-o[151].Parent = o[150]
-
-o[152] = Instance.new("Pose")
-o[152].Name = "Right Arm"
-o[152].Parent = o[150]
-
-o[153] = Instance.new("Pose")
-o[153].Name = "Left Arm"
-o[153].Parent = o[150]
-
-o[154] = Instance.new("KeyframeSequence")
-o[154].Name = "AimIdle"
-o[154].Parent = o[23]
-
-o[155] = Instance.new("Keyframe")
-o[155].Name = "Keyframe"
-o[155].Parent = o[154]
-
-o[156] = Instance.new("Pose")
-o[156].Name = "HumanoidRootPart"
-o[156].Parent = o[155]
-
-o[157] = Instance.new("Pose")
-o[157].Name = "Torso"
-o[157].Parent = o[156]
-
-o[158] = Instance.new("Pose")
-o[158].Name = "Right Arm"
-o[158].Parent = o[157]
-
-o[159] = Instance.new("Pose")
-o[159].Name = "Handle"
-o[159].Parent = o[158]
-
-o[160] = Instance.new("Pose")
-o[160].Name = "Bolt"
-o[160].Parent = o[159]
-
-o[161] = Instance.new("IntValue")
-o[161].Name = "Null"
-o[161].Parent = o[159]
-
-o[162] = Instance.new("Pose")
-o[162].Name = "Left Arm"
-o[162].Parent = o[157]
-
-o[163] = Instance.new("Pose")
-o[163].Name = "Head"
-o[163].Parent = o[157]
-
-o[164] = Instance.new("IntValue")
-o[164].Name = "Null"
-o[164].Parent = o[157]
-
-o[165] = Instance.new("IntValue")
-o[165].Name = "Null"
-o[165].Parent = o[156]
-
-o[166] = Instance.new("KeyframeSequence")
-o[166].Name = "Jam"
-o[166].Parent = o[23]
-
-o[167] = Instance.new("Keyframe")
-o[167].Name = "Keyframe"
-o[167].Parent = o[166]
-
-o[168] = Instance.new("Pose")
-o[168].Name = "HumanoidRootPart"
-o[168].Parent = o[167]
-
-o[169] = Instance.new("IntValue")
-o[169].Name = "Null"
-o[169].Parent = o[168]
-
-o[170] = Instance.new("Pose")
-o[170].Name = "Torso"
-o[170].Parent = o[168]
-
-o[171] = Instance.new("IntValue")
-o[171].Name = "Null"
-o[171].Parent = o[170]
-
-o[172] = Instance.new("Pose")
-o[172].Name = "Right Arm"
-o[172].Parent = o[170]
-
-o[173] = Instance.new("Pose")
-o[173].Name = "Left Arm"
-o[173].Parent = o[170]
-
-o[174] = Instance.new("KeyframeSequence")
-o[174].Name = "Kickback2"
-o[174].Parent = o[23]
-
-o[175] = Instance.new("Keyframe")
-o[175].Name = "Keyframe"
-o[175].Parent = o[174]
-
-o[176] = Instance.new("Pose")
-o[176].Name = "HumanoidRootPart"
-o[176].Parent = o[175]
-
-o[177] = Instance.new("Pose")
-o[177].Name = "Torso"
-o[177].Parent = o[176]
-
-o[178] = Instance.new("Pose")
-o[178].Name = "Right Arm"
-o[178].Parent = o[177]
-
-o[179] = Instance.new("Pose")
-o[179].Name = "Handle"
-o[179].Parent = o[178]
-
-o[180] = Instance.new("Pose")
-o[180].Name = "Bolt"
-o[180].Parent = o[179]
-
-o[181] = Instance.new("IntValue")
-o[181].Name = "Null"
-o[181].Parent = o[179]
-
-o[182] = Instance.new("IntValue")
-o[182].Name = "Null"
-o[182].Parent = o[177]
-
-o[183] = Instance.new("IntValue")
-o[183].Name = "Null"
-o[183].Parent = o[176]
-
-o[184] = Instance.new("Keyframe")
-o[184].Name = "Keyframe"
-o[184].Parent = o[174]
-
-o[185] = Instance.new("Pose")
-o[185].Name = "HumanoidRootPart"
-o[185].Parent = o[184]
-
-o[186] = Instance.new("Pose")
-o[186].Name = "Torso"
-o[186].Parent = o[185]
-
-o[187] = Instance.new("Pose")
-o[187].Name = "Right Arm"
-o[187].Parent = o[186]
-
-o[188] = Instance.new("Pose")
-o[188].Name = "Handle"
-o[188].Parent = o[187]
-
-o[189] = Instance.new("Pose")
-o[189].Name = "Bolt"
-o[189].Parent = o[188]
-
-o[190] = Instance.new("IntValue")
-o[190].Name = "Null"
-o[190].Parent = o[188]
-
-o[191] = Instance.new("IntValue")
-o[191].Name = "Null"
-o[191].Parent = o[187]
-
-o[192] = Instance.new("IntValue")
-o[192].Name = "Null"
-o[192].Parent = o[186]
-
-o[193] = Instance.new("IntValue")
-o[193].Name = "Null"
-o[193].Parent = o[185]
-
-o[194] = Instance.new("Keyframe")
-o[194].Name = "Keyframe"
-o[194].Parent = o[174]
-
-o[195] = Instance.new("Pose")
-o[195].Name = "HumanoidRootPart"
-o[195].Parent = o[194]
-
-o[196] = Instance.new("Pose")
-o[196].Name = "Torso"
-o[196].Parent = o[195]
-
-o[197] = Instance.new("Pose")
-o[197].Name = "Right Arm"
-o[197].Parent = o[196]
-
-o[198] = Instance.new("Pose")
-o[198].Name = "Handle"
-o[198].Parent = o[197]
-
-o[199] = Instance.new("Pose")
-o[199].Name = "Bolt"
-o[199].Parent = o[198]
-
-o[200] = Instance.new("Pose")
-o[200].Name = "Left Arm"
-o[200].Parent = o[196]
-
-o[201] = Instance.new("IntValue")
-o[201].Name = "Null"
-o[201].Parent = o[196]
-
-o[202] = Instance.new("IntValue")
-o[202].Name = "Null"
-o[202].Parent = o[195]
-
-o[203] = Instance.new("Keyframe")
-o[203].Name = "Keyframe"
-o[203].Parent = o[174]
-
-o[204] = Instance.new("Pose")
-o[204].Name = "HumanoidRootPart"
-o[204].Parent = o[203]
-
-o[205] = Instance.new("Pose")
-o[205].Name = "Torso"
-o[205].Parent = o[204]
-
-o[206] = Instance.new("Pose")
-o[206].Name = "Right Arm"
-o[206].Parent = o[205]
-
-o[207] = Instance.new("Pose")
-o[207].Name = "Handle"
-o[207].Parent = o[206]
-
-o[208] = Instance.new("Pose")
-o[208].Name = "Left Arm"
-o[208].Parent = o[205]
-
-o[209] = Instance.new("IntValue")
-o[209].Name = "Null"
-o[209].Parent = o[205]
-
-o[210] = Instance.new("IntValue")
-o[210].Name = "Null"
-o[210].Parent = o[204]
-
-o[211] = Instance.new("Keyframe")
-o[211].Name = "Keyframe"
-o[211].Parent = o[174]
-
-o[212] = Instance.new("Pose")
-o[212].Name = "HumanoidRootPart"
-o[212].Parent = o[211]
-
-o[213] = Instance.new("Pose")
-o[213].Name = "Torso"
-o[213].Parent = o[212]
-
-o[214] = Instance.new("Pose")
-o[214].Name = "Left Arm"
-o[214].Parent = o[213]
-
-o[215] = Instance.new("IntValue")
-o[215].Name = "Null"
-o[215].Parent = o[213]
-
-o[216] = Instance.new("IntValue")
-o[216].Name = "Null"
-o[216].Parent = o[212]
-
-o[217] = Instance.new("KeyframeSequence")
-o[217].Name = "Reload"
-o[217].Parent = o[23]
-
-o[218] = Instance.new("Keyframe")
-o[218].Name = "Keyframe"
-o[218].Parent = o[217]
-
-o[219] = Instance.new("Pose")
-o[219].Name = "HumanoidRootPart"
-o[219].Parent = o[218]
-
-o[220] = Instance.new("IntValue")
-o[220].Name = "Null"
-o[220].Parent = o[219]
-
-o[221] = Instance.new("Pose")
-o[221].Name = "Torso"
-o[221].Parent = o[219]
-
-o[222] = Instance.new("IntValue")
-o[222].Name = "Null"
-o[222].Parent = o[221]
-
-o[223] = Instance.new("Pose")
-o[223].Name = "Right Arm"
-o[223].Parent = o[221]
-
-o[224] = Instance.new("Pose")
-o[224].Name = "Handle"
-o[224].Parent = o[223]
-
-o[225] = Instance.new("IntValue")
-o[225].Name = "Null"
-o[225].Parent = o[224]
-
-o[226] = Instance.new("Pose")
-o[226].Name = "Mag"
-o[226].Parent = o[224]
-
-o[227] = Instance.new("Pose")
-o[227].Name = "Left Arm"
-o[227].Parent = o[221]
-
-o[228] = Instance.new("Keyframe")
-o[228].Name = "Keyframe"
-o[228].Parent = o[217]
-
-o[229] = Instance.new("Pose")
-o[229].Name = "HumanoidRootPart"
-o[229].Parent = o[228]
-
-o[230] = Instance.new("Pose")
-o[230].Name = "Torso"
-o[230].Parent = o[229]
-
-o[231] = Instance.new("Pose")
-o[231].Name = "Left Arm"
-o[231].Parent = o[230]
-
-o[232] = Instance.new("IntValue")
-o[232].Name = "Null"
-o[232].Parent = o[230]
-
-o[233] = Instance.new("Pose")
-o[233].Name = "Right Arm"
-o[233].Parent = o[230]
-
-o[234] = Instance.new("IntValue")
-o[234].Name = "Null"
-o[234].Parent = o[233]
-
-o[235] = Instance.new("Pose")
-o[235].Name = "Handle"
-o[235].Parent = o[233]
-
-o[236] = Instance.new("IntValue")
-o[236].Name = "Null"
-o[236].Parent = o[235]
-
-o[237] = Instance.new("Pose")
-o[237].Name = "Mag"
-o[237].Parent = o[235]
-
-o[238] = Instance.new("IntValue")
-o[238].Name = "Null"
-o[238].Parent = o[229]
-
-o[239] = Instance.new("Keyframe")
-o[239].Name = "Keyframe"
-o[239].Parent = o[217]
-
-o[240] = Instance.new("Pose")
-o[240].Name = "HumanoidRootPart"
-o[240].Parent = o[239]
-
-o[241] = Instance.new("IntValue")
-o[241].Name = "Null"
-o[241].Parent = o[240]
-
-o[242] = Instance.new("Pose")
-o[242].Name = "Torso"
-o[242].Parent = o[240]
-
-o[243] = Instance.new("IntValue")
-o[243].Name = "Null"
-o[243].Parent = o[242]
-
-o[244] = Instance.new("Pose")
-o[244].Name = "Left Arm"
-o[244].Parent = o[242]
-
-o[245] = Instance.new("Pose")
-o[245].Name = "Right Arm"
-o[245].Parent = o[242]
-
-o[246] = Instance.new("Keyframe")
-o[246].Name = "Keyframe"
-o[246].Parent = o[217]
-
-o[247] = Instance.new("Pose")
-o[247].Name = "HumanoidRootPart"
-o[247].Parent = o[246]
-
-o[248] = Instance.new("IntValue")
-o[248].Name = "Null"
-o[248].Parent = o[247]
-
-o[249] = Instance.new("Pose")
-o[249].Name = "Torso"
-o[249].Parent = o[247]
-
-o[250] = Instance.new("Pose")
-o[250].Name = "Left Arm"
-o[250].Parent = o[249]
-
-o[251] = Instance.new("Pose")
-o[251].Name = "Right Arm"
-o[251].Parent = o[249]
-
-o[252] = Instance.new("Pose")
-o[252].Name = "Handle"
-o[252].Parent = o[251]
-
-o[253] = Instance.new("IntValue")
-o[253].Name = "Null"
-o[253].Parent = o[252]
-
-o[254] = Instance.new("Pose")
-o[254].Name = "Mag"
-o[254].Parent = o[252]
-
-o[255] = Instance.new("IntValue")
-o[255].Name = "Null"
-o[255].Parent = o[249]
-
-o[256] = Instance.new("Keyframe")
-o[256].Name = "Keyframe"
-o[256].Parent = o[217]
-
-o[257] = Instance.new("Pose")
-o[257].Name = "HumanoidRootPart"
-o[257].Parent = o[256]
-
-o[258] = Instance.new("Pose")
-o[258].Name = "Torso"
-o[258].Parent = o[257]
-
-o[259] = Instance.new("IntValue")
-o[259].Name = "Null"
-o[259].Parent = o[258]
-
-o[260] = Instance.new("Pose")
-o[260].Name = "Left Arm"
-o[260].Parent = o[258]
-
-o[261] = Instance.new("Pose")
-o[261].Name = "Right Arm"
-o[261].Parent = o[258]
-
-o[262] = Instance.new("IntValue")
-o[262].Name = "Null"
-o[262].Parent = o[261]
-
-o[263] = Instance.new("Pose")
-o[263].Name = "Handle"
-o[263].Parent = o[261]
-
-o[264] = Instance.new("IntValue")
-o[264].Name = "Null"
-o[264].Parent = o[263]
-
-o[265] = Instance.new("Pose")
-o[265].Name = "Mag"
-o[265].Parent = o[263]
-
-o[266] = Instance.new("IntValue")
-o[266].Name = "Null"
-o[266].Parent = o[257]
-
-o[267] = Instance.new("Keyframe")
-o[267].Name = "Keyframe"
-o[267].Parent = o[217]
-
-o[268] = Instance.new("Pose")
-o[268].Name = "HumanoidRootPart"
-o[268].Parent = o[267]
-
-o[269] = Instance.new("Pose")
-o[269].Name = "Torso"
-o[269].Parent = o[268]
-
-o[270] = Instance.new("Pose")
-o[270].Name = "Left Arm"
-o[270].Parent = o[269]
-
-o[271] = Instance.new("Pose")
-o[271].Name = "Right Arm"
-o[271].Parent = o[269]
-
-o[272] = Instance.new("Pose")
-o[272].Name = "Handle"
-o[272].Parent = o[271]
-
-o[273] = Instance.new("Pose")
-o[273].Name = "Mag"
-o[273].Parent = o[272]
-
-o[274] = Instance.new("IntValue")
-o[274].Name = "Null"
-o[274].Parent = o[272]
-
-o[275] = Instance.new("IntValue")
-o[275].Name = "Null"
-o[275].Parent = o[269]
-
-o[276] = Instance.new("IntValue")
-o[276].Name = "Null"
-o[276].Parent = o[268]
-
-o[277] = Instance.new("Keyframe")
-o[277].Name = "Keyframe"
-o[277].Parent = o[217]
-
-o[278] = Instance.new("Pose")
-o[278].Name = "HumanoidRootPart"
-o[278].Parent = o[277]
-
-o[279] = Instance.new("Pose")
-o[279].Name = "Torso"
-o[279].Parent = o[278]
-
-o[280] = Instance.new("Pose")
-o[280].Name = "Right Arm"
-o[280].Parent = o[279]
-
-o[281] = Instance.new("Pose")
-o[281].Name = "Handle"
-o[281].Parent = o[280]
-
-o[282] = Instance.new("Pose")
-o[282].Name = "Mag"
-o[282].Parent = o[281]
-
-o[283] = Instance.new("IntValue")
-o[283].Name = "Null"
-o[283].Parent = o[281]
-
-o[284] = Instance.new("IntValue")
-o[284].Name = "Null"
-o[284].Parent = o[280]
-
-o[285] = Instance.new("IntValue")
-o[285].Name = "Null"
-o[285].Parent = o[279]
-
-o[286] = Instance.new("IntValue")
-o[286].Name = "Null"
-o[286].Parent = o[278]
-
-o[287] = Instance.new("Keyframe")
-o[287].Name = "Keyframe"
-o[287].Parent = o[217]
-
-o[288] = Instance.new("Pose")
-o[288].Name = "HumanoidRootPart"
-o[288].Parent = o[287]
-
-o[289] = Instance.new("IntValue")
-o[289].Name = "Null"
-o[289].Parent = o[288]
-
-o[290] = Instance.new("Pose")
-o[290].Name = "Torso"
-o[290].Parent = o[288]
-
-o[291] = Instance.new("IntValue")
-o[291].Name = "Null"
-o[291].Parent = o[290]
-
-o[292] = Instance.new("Pose")
-o[292].Name = "Left Arm"
-o[292].Parent = o[290]
-
-o[293] = Instance.new("Pose")
-o[293].Name = "Right Arm"
-o[293].Parent = o[290]
-
-o[294] = Instance.new("Pose")
-o[294].Name = "Handle"
-o[294].Parent = o[293]
-
-o[295] = Instance.new("Pose")
-o[295].Name = "Mag"
-o[295].Parent = o[294]
-
-o[296] = Instance.new("IntValue")
-o[296].Name = "Null"
-o[296].Parent = o[294]
-
-o[297] = Instance.new("Keyframe")
-o[297].Name = "Keyframe"
-o[297].Parent = o[217]
-
-o[298] = Instance.new("Pose")
-o[298].Name = "HumanoidRootPart"
-o[298].Parent = o[297]
-
-o[299] = Instance.new("IntValue")
-o[299].Name = "Null"
-o[299].Parent = o[298]
-
-o[300] = Instance.new("Pose")
-o[300].Name = "Torso"
-o[300].Parent = o[298]
-
-o[301] = Instance.new("IntValue")
-o[301].Name = "Null"
-o[301].Parent = o[300]
-
-o[302] = Instance.new("Pose")
-o[302].Name = "Right Arm"
-o[302].Parent = o[300]
-
-o[303] = Instance.new("IntValue")
-o[303].Name = "Null"
-o[303].Parent = o[302]
-
-o[304] = Instance.new("Pose")
-o[304].Name = "Handle"
-o[304].Parent = o[302]
-
-o[305] = Instance.new("IntValue")
-o[305].Name = "Null"
-o[305].Parent = o[304]
-
-o[306] = Instance.new("Pose")
-o[306].Name = "Mag"
-o[306].Parent = o[304]
-
-o[307] = Instance.new("Pose")
-o[307].Name = "Left Arm"
-o[307].Parent = o[300]
-
-o[308] = Instance.new("KeyframeSequence")
-o[308].Name = "Bolt"
-o[308].Parent = o[23]
-
-o[309] = Instance.new("Keyframe")
-o[309].Name = "Keyframe"
-o[309].Parent = o[308]
-
-o[310] = Instance.new("Pose")
-o[310].Name = "HumanoidRootPart"
-o[310].Parent = o[309]
-
-o[311] = Instance.new("Pose")
-o[311].Name = "Torso"
-o[311].Parent = o[310]
-
-o[312] = Instance.new("IntValue")
-o[312].Name = "Null"
-o[312].Parent = o[311]
-
-o[313] = Instance.new("Pose")
-o[313].Name = "Right Arm"
-o[313].Parent = o[311]
-
-o[314] = Instance.new("Pose")
-o[314].Name = "Handle"
-o[314].Parent = o[313]
-
-o[315] = Instance.new("Pose")
-o[315].Name = "Bolt"
-o[315].Parent = o[314]
-
-o[316] = Instance.new("Pose")
-o[316].Name = "Left Arm"
-o[316].Parent = o[311]
-
-o[317] = Instance.new("IntValue")
-o[317].Name = "Null"
-o[317].Parent = o[310]
-
-o[318] = Instance.new("Keyframe")
-o[318].Name = "Keyframe"
-o[318].Parent = o[308]
-
-o[319] = Instance.new("Pose")
-o[319].Name = "HumanoidRootPart"
-o[319].Parent = o[318]
-
-o[320] = Instance.new("Pose")
-o[320].Name = "Torso"
-o[320].Parent = o[319]
-
-o[321] = Instance.new("IntValue")
-o[321].Name = "Null"
-o[321].Parent = o[320]
-
-o[322] = Instance.new("Pose")
-o[322].Name = "Right Arm"
-o[322].Parent = o[320]
-
-o[323] = Instance.new("IntValue")
-o[323].Name = "Null"
-o[323].Parent = o[319]
-
-o[324] = Instance.new("Keyframe")
-o[324].Name = "Keyframe"
-o[324].Parent = o[308]
-
-o[325] = Instance.new("Pose")
-o[325].Name = "HumanoidRootPart"
-o[325].Parent = o[324]
-
-o[326] = Instance.new("Pose")
-o[326].Name = "Torso"
-o[326].Parent = o[325]
-
-o[327] = Instance.new("Pose")
-o[327].Name = "Left Arm"
-o[327].Parent = o[326]
-
-o[328] = Instance.new("Pose")
-o[328].Name = "Right Arm"
-o[328].Parent = o[326]
-
-o[329] = Instance.new("Pose")
-o[329].Name = "Handle"
-o[329].Parent = o[328]
-
-o[330] = Instance.new("Pose")
-o[330].Name = "Bolt"
-o[330].Parent = o[329]
-
-o[331] = Instance.new("IntValue")
-o[331].Name = "Null"
-o[331].Parent = o[328]
-
-o[332] = Instance.new("IntValue")
-o[332].Name = "Null"
-o[332].Parent = o[326]
-
-o[333] = Instance.new("IntValue")
-o[333].Name = "Null"
-o[333].Parent = o[325]
-
-o[334] = Instance.new("Keyframe")
-o[334].Name = "Keyframe"
-o[334].Parent = o[308]
-
-o[335] = Instance.new("Pose")
-o[335].Name = "HumanoidRootPart"
-o[335].Parent = o[334]
-
-o[336] = Instance.new("Pose")
-o[336].Name = "Torso"
-o[336].Parent = o[335]
-
-o[337] = Instance.new("Pose")
-o[337].Name = "Right Arm"
-o[337].Parent = o[336]
-
-o[338] = Instance.new("Pose")
-o[338].Name = "Handle"
-o[338].Parent = o[337]
-
-o[339] = Instance.new("Pose")
-o[339].Name = "Bolt"
-o[339].Parent = o[338]
-
-o[340] = Instance.new("Pose")
-o[340].Name = "Left Arm"
-o[340].Parent = o[336]
-
-o[341] = Instance.new("IntValue")
-o[341].Name = "Null"
-o[341].Parent = o[336]
-
-o[342] = Instance.new("IntValue")
-o[342].Name = "Null"
-o[342].Parent = o[335]
-
-o[343] = Instance.new("Keyframe")
-o[343].Name = "Keyframe"
-o[343].Parent = o[308]
-
-o[344] = Instance.new("Pose")
-o[344].Name = "HumanoidRootPart"
-o[344].Parent = o[343]
-
-o[345] = Instance.new("Pose")
-o[345].Name = "Torso"
-o[345].Parent = o[344]
-
-o[346] = Instance.new("Pose")
-o[346].Name = "Left Arm"
-o[346].Parent = o[345]
-
-o[347] = Instance.new("Pose")
-o[347].Name = "Right Arm"
-o[347].Parent = o[345]
-
-o[348] = Instance.new("Pose")
-o[348].Name = "Handle"
-o[348].Parent = o[347]
-
-o[349] = Instance.new("Pose")
-o[349].Name = "Bolt"
-o[349].Parent = o[348]
-
-o[350] = Instance.new("IntValue")
-o[350].Name = "Null"
-o[350].Parent = o[345]
-
-o[351] = Instance.new("IntValue")
-o[351].Name = "Null"
-o[351].Parent = o[344]
-
-o[352] = Instance.new("Keyframe")
-o[352].Name = "Keyframe"
-o[352].Parent = o[308]
-
-o[353] = Instance.new("Pose")
-o[353].Name = "HumanoidRootPart"
-o[353].Parent = o[352]
-
-o[354] = Instance.new("Pose")
-o[354].Name = "Torso"
-o[354].Parent = o[353]
-
-o[355] = Instance.new("Pose")
-o[355].Name = "Right Arm"
-o[355].Parent = o[354]
-
-o[356] = Instance.new("IntValue")
-o[356].Name = "Null"
-o[356].Parent = o[354]
-
-o[357] = Instance.new("IntValue")
-o[357].Name = "Null"
-o[357].Parent = o[353]
-
-o[358] = Instance.new("Keyframe")
-o[358].Name = "Keyframe"
-o[358].Parent = o[308]
-
-o[359] = Instance.new("Pose")
-o[359].Name = "HumanoidRootPart"
-o[359].Parent = o[358]
-
-o[360] = Instance.new("Pose")
-o[360].Name = "Torso"
-o[360].Parent = o[359]
-
-o[361] = Instance.new("Pose")
-o[361].Name = "Right Arm"
-o[361].Parent = o[360]
-
-o[362] = Instance.new("IntValue")
-o[362].Name = "Null"
-o[362].Parent = o[360]
-
-o[363] = Instance.new("IntValue")
-o[363].Name = "Null"
-o[363].Parent = o[359]
-
-o[364] = Instance.new("Keyframe")
-o[364].Name = "Keyframe"
-o[364].Parent = o[308]
-
-o[365] = Instance.new("Pose")
-o[365].Name = "HumanoidRootPart"
-o[365].Parent = o[364]
-
-o[366] = Instance.new("IntValue")
-o[366].Name = "Null"
-o[366].Parent = o[365]
-
-o[367] = Instance.new("Pose")
-o[367].Name = "Torso"
-o[367].Parent = o[365]
-
-o[368] = Instance.new("IntValue")
-o[368].Name = "Null"
-o[368].Parent = o[367]
-
-o[369] = Instance.new("Pose")
-o[369].Name = "Right Arm"
-o[369].Parent = o[367]
-
-o[370] = Instance.new("Pose")
-o[370].Name = "Handle"
-o[370].Parent = o[369]
-
-o[371] = Instance.new("Pose")
-o[371].Name = "Bolt"
-o[371].Parent = o[370]
-
-o[372] = Instance.new("Pose")
-o[372].Name = "Left Arm"
-o[372].Parent = o[367]
-
-o[373] = Instance.new("KeyframeSequence")
-o[373].Name = "ProneShoot1"
-o[373].Parent = o[23]
-
-o[374] = Instance.new("Keyframe")
-o[374].Name = "Keyframe"
-o[374].Parent = o[373]
-
-o[375] = Instance.new("Pose")
-o[375].Name = "HumanoidRootPart"
-o[375].Parent = o[374]
-
-o[376] = Instance.new("IntValue")
-o[376].Name = "Null"
-o[376].Parent = o[375]
-
-o[377] = Instance.new("Pose")
-o[377].Name = "Torso"
-o[377].Parent = o[375]
-
-o[378] = Instance.new("IntValue")
-o[378].Name = "Null"
-o[378].Parent = o[377]
-
-o[379] = Instance.new("Pose")
-o[379].Name = "Right Arm"
-o[379].Parent = o[377]
-
-o[380] = Instance.new("Pose")
-o[380].Name = "Handle"
-o[380].Parent = o[379]
-
-o[381] = Instance.new("Pose")
-o[381].Name = "Bolt"
-o[381].Parent = o[380]
-
-o[382] = Instance.new("Pose")
-o[382].Name = "Head"
-o[382].Parent = o[377]
-
-o[383] = Instance.new("Pose")
-o[383].Name = "Left Arm"
-o[383].Parent = o[377]
-
-o[384] = Instance.new("Keyframe")
-o[384].Name = "Keyframe"
-o[384].Parent = o[373]
-
-o[385] = Instance.new("Pose")
-o[385].Name = "HumanoidRootPart"
-o[385].Parent = o[384]
-
-o[386] = Instance.new("IntValue")
-o[386].Name = "Null"
-o[386].Parent = o[385]
-
-o[387] = Instance.new("Pose")
-o[387].Name = "Torso"
-o[387].Parent = o[385]
-
-o[388] = Instance.new("IntValue")
-o[388].Name = "Null"
-o[388].Parent = o[387]
-
-o[389] = Instance.new("Pose")
-o[389].Name = "Head"
-o[389].Parent = o[387]
-
-o[390] = Instance.new("Pose")
-o[390].Name = "Right Arm"
-o[390].Parent = o[387]
-
-o[391] = Instance.new("Pose")
-o[391].Name = "Handle"
-o[391].Parent = o[390]
-
-o[392] = Instance.new("Pose")
-o[392].Name = "Bolt"
-o[392].Parent = o[391]
-
-o[393] = Instance.new("Pose")
-o[393].Name = "Left Arm"
-o[393].Parent = o[387]
-
-o[394] = Instance.new("Keyframe")
-o[394].Name = "Keyframe"
-o[394].Parent = o[373]
-
-o[395] = Instance.new("Pose")
-o[395].Name = "HumanoidRootPart"
-o[395].Parent = o[394]
-
-o[396] = Instance.new("IntValue")
-o[396].Name = "Null"
-o[396].Parent = o[395]
-
-o[397] = Instance.new("Pose")
-o[397].Name = "Torso"
-o[397].Parent = o[395]
-
-o[398] = Instance.new("IntValue")
-o[398].Name = "Null"
-o[398].Parent = o[397]
-
-o[399] = Instance.new("Pose")
-o[399].Name = "Right Arm"
-o[399].Parent = o[397]
-
-o[400] = Instance.new("Pose")
-o[400].Name = "Handle"
-o[400].Parent = o[399]
-
-o[401] = Instance.new("Pose")
-o[401].Name = "Bolt"
-o[401].Parent = o[400]
-
-o[402] = Instance.new("IntValue")
-o[402].Name = "Null"
-o[402].Parent = o[400]
-
-o[403] = Instance.new("Pose")
-o[403].Name = "Left Arm"
-o[403].Parent = o[397]
-
-o[404] = Instance.new("KeyframeSequence")
-o[404].Name = "Prone"
-o[404].Parent = o[23]
-
-o[405] = Instance.new("Keyframe")
-o[405].Name = "Keyframe"
-o[405].Parent = o[404]
-
-o[406] = Instance.new("Pose")
-o[406].Name = "HumanoidRootPart"
-o[406].Parent = o[405]
-
-o[407] = Instance.new("Pose")
-o[407].Name = "Torso"
-o[407].Parent = o[406]
-
-o[408] = Instance.new("Pose")
-o[408].Name = "Head"
-o[408].Parent = o[407]
-
-o[409] = Instance.new("Pose")
-o[409].Name = "Left Arm"
-o[409].Parent = o[407]
-
-o[410] = Instance.new("Pose")
-o[410].Name = "Right Arm"
-o[410].Parent = o[407]
-
-o[411] = Instance.new("IntValue")
-o[411].Name = "Null"
-o[411].Parent = o[407]
-
-o[412] = Instance.new("IntValue")
-o[412].Name = "Null"
-o[412].Parent = o[406]
-
-o[413] = Instance.new("KeyframeSequence")
-o[413].Name = "Idle"
-o[413].Parent = o[23]
-
-o[414] = Instance.new("Keyframe")
-o[414].Name = "Keyframe"
-o[414].Parent = o[413]
-
-o[415] = Instance.new("Pose")
-o[415].Name = "HumanoidRootPart"
-o[415].Parent = o[414]
-
-o[416] = Instance.new("Pose")
-o[416].Name = "Torso"
-o[416].Parent = o[415]
-
-o[417] = Instance.new("Pose")
-o[417].Name = "Right Arm"
-o[417].Parent = o[416]
-
-o[418] = Instance.new("Pose")
-o[418].Name = "Left Arm"
-o[418].Parent = o[416]
-
-o[419] = Instance.new("IntValue")
-o[419].Name = "Null"
-o[419].Parent = o[416]
-
-o[420] = Instance.new("IntValue")
-o[420].Name = "Null"
-o[420].Parent = o[415]
-
-o[421] = Instance.new("KeyframeSequence")
-o[421].Name = "AimShoot1"
-o[421].Parent = o[23]
-
-o[422] = Instance.new("Keyframe")
-o[422].Name = "Keyframe"
-o[422].Parent = o[421]
-
-o[423] = Instance.new("Pose")
-o[423].Name = "HumanoidRootPart"
-o[423].Parent = o[422]
-
-o[424] = Instance.new("Pose")
-o[424].Name = "Torso"
-o[424].Parent = o[423]
-
-o[425] = Instance.new("Pose")
-o[425].Name = "Head"
-o[425].Parent = o[424]
-
-o[426] = Instance.new("Pose")
-o[426].Name = "Left Arm"
-o[426].Parent = o[424]
-
-o[427] = Instance.new("Pose")
-o[427].Name = "Right Arm"
-o[427].Parent = o[424]
-
-o[428] = Instance.new("Pose")
-o[428].Name = "Handle"
-o[428].Parent = o[427]
-
-o[429] = Instance.new("Pose")
-o[429].Name = "Bolt"
-o[429].Parent = o[428]
-
-o[430] = Instance.new("IntValue")
-o[430].Name = "Null"
-o[430].Parent = o[428]
-
-o[431] = Instance.new("IntValue")
-o[431].Name = "Null"
-o[431].Parent = o[424]
-
-o[432] = Instance.new("IntValue")
-o[432].Name = "Null"
-o[432].Parent = o[423]
-
-o[433] = Instance.new("Keyframe")
-o[433].Name = "Keyframe"
-o[433].Parent = o[421]
-
-o[434] = Instance.new("Pose")
-o[434].Name = "HumanoidRootPart"
-o[434].Parent = o[433]
-
-o[435] = Instance.new("IntValue")
-o[435].Name = "Null"
-o[435].Parent = o[434]
-
-o[436] = Instance.new("Pose")
-o[436].Name = "Torso"
-o[436].Parent = o[434]
-
-o[437] = Instance.new("IntValue")
-o[437].Name = "Null"
-o[437].Parent = o[436]
-
-o[438] = Instance.new("Pose")
-o[438].Name = "Right Arm"
-o[438].Parent = o[436]
-
-o[439] = Instance.new("Pose")
-o[439].Name = "Handle"
-o[439].Parent = o[438]
-
-o[440] = Instance.new("Pose")
-o[440].Name = "Bolt"
-o[440].Parent = o[439]
-
-o[441] = Instance.new("IntValue")
-o[441].Name = "Null"
-o[441].Parent = o[439]
-
-o[442] = Instance.new("Pose")
-o[442].Name = "Left Arm"
-o[442].Parent = o[436]
-
-o[443] = Instance.new("Keyframe")
-o[443].Name = "Keyframe"
-o[443].Parent = o[421]
-
-o[444] = Instance.new("Pose")
-o[444].Name = "HumanoidRootPart"
-o[444].Parent = o[443]
-
-o[445] = Instance.new("Pose")
-o[445].Name = "Torso"
-o[445].Parent = o[444]
-
-o[446] = Instance.new("Pose")
-o[446].Name = "Head"
-o[446].Parent = o[445]
-
-o[447] = Instance.new("Pose")
-o[447].Name = "Left Arm"
-o[447].Parent = o[445]
-
-o[448] = Instance.new("Pose")
-o[448].Name = "Right Arm"
-o[448].Parent = o[445]
-
-o[449] = Instance.new("Pose")
-o[449].Name = "Handle"
-o[449].Parent = o[448]
-
-o[450] = Instance.new("Pose")
-o[450].Name = "Bolt"
-o[450].Parent = o[449]
-
-o[451] = Instance.new("IntValue")
-o[451].Name = "Null"
-o[451].Parent = o[449]
-
-o[452] = Instance.new("IntValue")
-o[452].Name = "Null"
-o[452].Parent = o[445]
-
-o[453] = Instance.new("IntValue")
-o[453].Name = "Null"
-o[453].Parent = o[444]
-
-o[454] = Instance.new("KeyframeSequence")
-o[454].Name = "Sprint"
-o[454].Parent = o[23]
-
-o[455] = Instance.new("Keyframe")
-o[455].Name = "Keyframe"
-o[455].Parent = o[454]
-
-o[456] = Instance.new("Pose")
-o[456].Name = "HumanoidRootPart"
-o[456].Parent = o[455]
-
-o[457] = Instance.new("Pose")
-o[457].Name = "Torso"
-o[457].Parent = o[456]
-
-o[458] = Instance.new("Pose")
-o[458].Name = "Left Arm"
-o[458].Parent = o[457]
-
-o[459] = Instance.new("Pose")
-o[459].Name = "Right Arm"
-o[459].Parent = o[457]
-
-o[460] = Instance.new("IntValue")
-o[460].Name = "Null"
-o[460].Parent = o[457]
-
-o[461] = Instance.new("IntValue")
-o[461].Name = "Null"
-o[461].Parent = o[456]
-
-o[462] = Instance.new("KeyframeSequence")
-o[462].Name = "Unjam"
-o[462].Parent = o[23]
-
-o[463] = Instance.new("Keyframe")
-o[463].Name = "Keyframe"
-o[463].Parent = o[462]
-
-o[464] = Instance.new("Pose")
-o[464].Name = "HumanoidRootPart"
-o[464].Parent = o[463]
-
-o[465] = Instance.new("IntValue")
-o[465].Name = "Null"
-o[465].Parent = o[464]
-
-o[466] = Instance.new("Pose")
-o[466].Name = "Torso"
-o[466].Parent = o[464]
-
-o[467] = Instance.new("IntValue")
-o[467].Name = "Null"
-o[467].Parent = o[466]
-
-o[468] = Instance.new("Pose")
-o[468].Name = "Right Arm"
-o[468].Parent = o[466]
-
-o[469] = Instance.new("IntValue")
-o[469].Name = "Null"
-o[469].Parent = o[468]
-
-o[470] = Instance.new("Pose")
-o[470].Name = "Handle"
-o[470].Parent = o[468]
-
-o[471] = Instance.new("Pose")
-o[471].Name = "Bolt"
-o[471].Parent = o[470]
-
-o[472] = Instance.new("Pose")
-o[472].Name = "Left Arm"
-o[472].Parent = o[466]
-
-o[473] = Instance.new("Keyframe")
-o[473].Name = "Keyframe"
-o[473].Parent = o[462]
-
-o[474] = Instance.new("Pose")
-o[474].Name = "HumanoidRootPart"
-o[474].Parent = o[473]
-
-o[475] = Instance.new("Pose")
-o[475].Name = "Torso"
-o[475].Parent = o[474]
-
-o[476] = Instance.new("Pose")
-o[476].Name = "Right Arm"
-o[476].Parent = o[475]
-
-o[477] = Instance.new("IntValue")
-o[477].Name = "Null"
-o[477].Parent = o[475]
-
-o[478] = Instance.new("IntValue")
-o[478].Name = "Null"
-o[478].Parent = o[474]
-
-o[479] = Instance.new("Keyframe")
-o[479].Name = "Keyframe"
-o[479].Parent = o[462]
-
-o[480] = Instance.new("Pose")
-o[480].Name = "HumanoidRootPart"
-o[480].Parent = o[479]
-
-o[481] = Instance.new("IntValue")
-o[481].Name = "Null"
-o[481].Parent = o[480]
-
-o[482] = Instance.new("Pose")
-o[482].Name = "Torso"
-o[482].Parent = o[480]
-
-o[483] = Instance.new("IntValue")
-o[483].Name = "Null"
-o[483].Parent = o[482]
-
-o[484] = Instance.new("Pose")
-o[484].Name = "Right Arm"
-o[484].Parent = o[482]
-
-o[485] = Instance.new("Pose")
-o[485].Name = "Handle"
-o[485].Parent = o[484]
-
-o[486] = Instance.new("Pose")
-o[486].Name = "Bolt"
-o[486].Parent = o[485]
-
-o[487] = Instance.new("Pose")
-o[487].Name = "Left Arm"
-o[487].Parent = o[482]
-
-o[488] = Instance.new("Keyframe")
-o[488].Name = "Keyframe"
-o[488].Parent = o[462]
-
-o[489] = Instance.new("Pose")
-o[489].Name = "HumanoidRootPart"
-o[489].Parent = o[488]
-
-o[490] = Instance.new("IntValue")
-o[490].Name = "Null"
-o[490].Parent = o[489]
-
-o[491] = Instance.new("Pose")
-o[491].Name = "Torso"
-o[491].Parent = o[489]
-
-o[492] = Instance.new("Pose")
-o[492].Name = "Left Arm"
-o[492].Parent = o[491]
-
-o[493] = Instance.new("Pose")
-o[493].Name = "Right Arm"
-o[493].Parent = o[491]
-
-o[494] = Instance.new("Pose")
-o[494].Name = "Handle"
-o[494].Parent = o[493]
-
-o[495] = Instance.new("Pose")
-o[495].Name = "Bolt"
-o[495].Parent = o[494]
-
-o[496] = Instance.new("IntValue")
-o[496].Name = "Null"
-o[496].Parent = o[491]
-
-o[497] = Instance.new("Keyframe")
-o[497].Name = "Keyframe"
-o[497].Parent = o[462]
-
-o[498] = Instance.new("Pose")
-o[498].Name = "HumanoidRootPart"
-o[498].Parent = o[497]
-
-o[499] = Instance.new("IntValue")
-o[499].Name = "Null"
-o[499].Parent = o[498]
-
-o[500] = Instance.new("Pose")
-o[500].Name = "Torso"
-o[500].Parent = o[498]
-
-o[501] = Instance.new("IntValue")
-o[501].Name = "Null"
-o[501].Parent = o[500]
-
-o[502] = Instance.new("Pose")
-o[502].Name = "Right Arm"
-o[502].Parent = o[500]
-
-o[503] = Instance.new("Pose")
-o[503].Name = "Handle"
-o[503].Parent = o[502]
-
-o[504] = Instance.new("Pose")
-o[504].Name = "Bolt"
-o[504].Parent = o[503]
-
-o[505] = Instance.new("Pose")
-o[505].Name = "Left Arm"
-o[505].Parent = o[500]
-
-o[506] = Instance.new("Keyframe")
-o[506].Name = "Keyframe"
-o[506].Parent = o[462]
-
-o[507] = Instance.new("Pose")
-o[507].Name = "HumanoidRootPart"
-o[507].Parent = o[506]
-
-o[508] = Instance.new("IntValue")
-o[508].Name = "Null"
-o[508].Parent = o[507]
-
-o[509] = Instance.new("Pose")
-o[509].Name = "Torso"
-o[509].Parent = o[507]
-
-o[510] = Instance.new("IntValue")
-o[510].Name = "Null"
-o[510].Parent = o[509]
-
-o[511] = Instance.new("Pose")
-o[511].Name = "Right Arm"
-o[511].Parent = o[509]
-
-o[512] = Instance.new("Pose")
-o[512].Name = "Handle"
-o[512].Parent = o[511]
-
-o[513] = Instance.new("Pose")
-o[513].Name = "Bolt"
-o[513].Parent = o[512]
-
-o[514] = Instance.new("Pose")
-o[514].Name = "Left Arm"
-o[514].Parent = o[509]
-
-o[515] = Instance.new("Keyframe")
-o[515].Name = "Keyframe"
-o[515].Parent = o[462]
-
-o[516] = Instance.new("Pose")
-o[516].Name = "HumanoidRootPart"
-o[516].Parent = o[515]
-
-o[517] = Instance.new("IntValue")
-o[517].Name = "Null"
-o[517].Parent = o[516]
-
-o[518] = Instance.new("Pose")
-o[518].Name = "Torso"
-o[518].Parent = o[516]
-
-o[519] = Instance.new("IntValue")
-o[519].Name = "Null"
-o[519].Parent = o[518]
-
-o[520] = Instance.new("Pose")
-o[520].Name = "Right Arm"
-o[520].Parent = o[518]
-
-o[521] = Instance.new("Keyframe")
-o[521].Name = "Keyframe"
-o[521].Parent = o[462]
-
-o[522] = Instance.new("Pose")
-o[522].Name = "HumanoidRootPart"
-o[522].Parent = o[521]
-
-o[523] = Instance.new("IntValue")
-o[523].Name = "Null"
-o[523].Parent = o[522]
-
-o[524] = Instance.new("Pose")
-o[524].Name = "Torso"
-o[524].Parent = o[522]
-
-o[525] = Instance.new("IntValue")
-o[525].Name = "Null"
-o[525].Parent = o[524]
-
-o[526] = Instance.new("Pose")
-o[526].Name = "Right Arm"
-o[526].Parent = o[524]
-
-o[527] = Instance.new("KeyframeSequence")
-o[527].Name = "AimShoot2"
-o[527].Parent = o[23]
-
-o[528] = Instance.new("Keyframe")
-o[528].Name = "Keyframe"
-o[528].Parent = o[527]
-
-o[529] = Instance.new("Pose")
-o[529].Name = "HumanoidRootPart"
-o[529].Parent = o[528]
-
-o[530] = Instance.new("Pose")
-o[530].Name = "Torso"
-o[530].Parent = o[529]
-
-o[531] = Instance.new("Pose")
-o[531].Name = "Head"
-o[531].Parent = o[530]
-
-o[532] = Instance.new("Pose")
-o[532].Name = "Left Arm"
-o[532].Parent = o[530]
-
-o[533] = Instance.new("Pose")
-o[533].Name = "Right Arm"
-o[533].Parent = o[530]
-
-o[534] = Instance.new("Pose")
-o[534].Name = "Handle"
-o[534].Parent = o[533]
-
-o[535] = Instance.new("Pose")
-o[535].Name = "Bolt"
-o[535].Parent = o[534]
-
-o[536] = Instance.new("IntValue")
-o[536].Name = "Null"
-o[536].Parent = o[534]
-
-o[537] = Instance.new("IntValue")
-o[537].Name = "Null"
-o[537].Parent = o[530]
-
-o[538] = Instance.new("IntValue")
-o[538].Name = "Null"
-o[538].Parent = o[529]
-
-o[539] = Instance.new("Keyframe")
-o[539].Name = "Keyframe"
-o[539].Parent = o[527]
-
-o[540] = Instance.new("Pose")
-o[540].Name = "HumanoidRootPart"
-o[540].Parent = o[539]
-
-o[541] = Instance.new("IntValue")
-o[541].Name = "Null"
-o[541].Parent = o[540]
-
-o[542] = Instance.new("Pose")
-o[542].Name = "Torso"
-o[542].Parent = o[540]
-
-o[543] = Instance.new("Pose")
-o[543].Name = "Head"
-o[543].Parent = o[542]
-
-o[544] = Instance.new("Pose")
-o[544].Name = "Left Arm"
-o[544].Parent = o[542]
-
-o[545] = Instance.new("IntValue")
-o[545].Name = "Null"
-o[545].Parent = o[542]
-
-o[546] = Instance.new("Pose")
-o[546].Name = "Right Arm"
-o[546].Parent = o[542]
-
-o[547] = Instance.new("Pose")
-o[547].Name = "Handle"
-o[547].Parent = o[546]
-
-o[548] = Instance.new("Pose")
-o[548].Name = "Bolt"
-o[548].Parent = o[547]
-
-o[549] = Instance.new("IntValue")
-o[549].Name = "Null"
-o[549].Parent = o[547]
-
-o[550] = Instance.new("Keyframe")
-o[550].Name = "Keyframe"
-o[550].Parent = o[527]
-
-o[551] = Instance.new("Pose")
-o[551].Name = "HumanoidRootPart"
-o[551].Parent = o[550]
-
-o[552] = Instance.new("Pose")
-o[552].Name = "Torso"
-o[552].Parent = o[551]
-
-o[553] = Instance.new("Pose")
-o[553].Name = "Right Arm"
-o[553].Parent = o[552]
-
-o[554] = Instance.new("Pose")
-o[554].Name = "Handle"
-o[554].Parent = o[553]
-
-o[555] = Instance.new("IntValue")
-o[555].Name = "Null"
-o[555].Parent = o[554]
-
-o[556] = Instance.new("Pose")
-o[556].Name = "Bolt"
-o[556].Parent = o[554]
-
-o[557] = Instance.new("IntValue")
-o[557].Name = "Null"
-o[557].Parent = o[552]
-
-o[558] = Instance.new("Pose")
-o[558].Name = "Left Arm"
-o[558].Parent = o[552]
-
-o[559] = Instance.new("IntValue")
-o[559].Name = "Null"
-o[559].Parent = o[551]
-
-o[560] = Instance.new("KeyframeSequence")
-o[560].Name = "ProneShoot2"
-o[560].Parent = o[23]
-
-o[561] = Instance.new("Keyframe")
-o[561].Name = "Keyframe"
-o[561].Parent = o[560]
-
-o[562] = Instance.new("Pose")
-o[562].Name = "HumanoidRootPart"
-o[562].Parent = o[561]
-
-o[563] = Instance.new("Pose")
-o[563].Name = "Torso"
-o[563].Parent = o[562]
-
-o[564] = Instance.new("Pose")
-o[564].Name = "Left Arm"
-o[564].Parent = o[563]
-
-o[565] = Instance.new("Pose")
-o[565].Name = "Right Arm"
-o[565].Parent = o[563]
-
-o[566] = Instance.new("Pose")
-o[566].Name = "Handle"
-o[566].Parent = o[565]
-
-o[567] = Instance.new("Pose")
-o[567].Name = "Bolt"
-o[567].Parent = o[566]
-
-o[568] = Instance.new("IntValue")
-o[568].Name = "Null"
-o[568].Parent = o[566]
-
-o[569] = Instance.new("IntValue")
-o[569].Name = "Null"
-o[569].Parent = o[563]
-
-o[570] = Instance.new("IntValue")
-o[570].Name = "Null"
-o[570].Parent = o[562]
-
-o[571] = Instance.new("Keyframe")
-o[571].Name = "Keyframe"
-o[571].Parent = o[560]
-
-o[572] = Instance.new("Pose")
-o[572].Name = "HumanoidRootPart"
-o[572].Parent = o[571]
-
-o[573] = Instance.new("Pose")
-o[573].Name = "Torso"
-o[573].Parent = o[572]
-
-o[574] = Instance.new("Pose")
-o[574].Name = "Left Arm"
-o[574].Parent = o[573]
-
-o[575] = Instance.new("Pose")
-o[575].Name = "Head"
-o[575].Parent = o[573]
-
-o[576] = Instance.new("Pose")
-o[576].Name = "Right Arm"
-o[576].Parent = o[573]
-
-o[577] = Instance.new("Pose")
-o[577].Name = "Handle"
-o[577].Parent = o[576]
-
-o[578] = Instance.new("Pose")
-o[578].Name = "Bolt"
-o[578].Parent = o[577]
-
-o[579] = Instance.new("IntValue")
-o[579].Name = "Null"
-o[579].Parent = o[573]
-
-o[580] = Instance.new("IntValue")
-o[580].Name = "Null"
-o[580].Parent = o[572]
-
-o[581] = Instance.new("Keyframe")
-o[581].Name = "Keyframe"
-o[581].Parent = o[560]
-
-o[582] = Instance.new("Pose")
-o[582].Name = "HumanoidRootPart"
-o[582].Parent = o[581]
-
-o[583] = Instance.new("Pose")
-o[583].Name = "Torso"
-o[583].Parent = o[582]
-
-o[584] = Instance.new("Pose")
-o[584].Name = "Head"
-o[584].Parent = o[583]
-
-o[585] = Instance.new("Pose")
-o[585].Name = "Right Arm"
-o[585].Parent = o[583]
-
-o[586] = Instance.new("Pose")
-o[586].Name = "Handle"
-o[586].Parent = o[585]
-
-o[587] = Instance.new("Pose")
-o[587].Name = "Bolt"
-o[587].Parent = o[586]
-
-o[588] = Instance.new("Pose")
-o[588].Name = "Left Arm"
-o[588].Parent = o[583]
-
-o[589] = Instance.new("IntValue")
-o[589].Name = "Null"
-o[589].Parent = o[583]
-
-o[590] = Instance.new("IntValue")
-o[590].Name = "Null"
-o[590].Parent = o[582]
-
-o[591] = Instance.new("KeyframeSequence")
-o[591].Name = "Kickback3"
-o[591].Parent = o[23]
-
-o[592] = Instance.new("Keyframe")
-o[592].Name = "Keyframe"
-o[592].Parent = o[591]
-
-o[593] = Instance.new("Pose")
-o[593].Name = "HumanoidRootPart"
-o[593].Parent = o[592]
-
-o[594] = Instance.new("IntValue")
-o[594].Name = "Null"
-o[594].Parent = o[593]
-
-o[595] = Instance.new("Pose")
-o[595].Name = "Torso"
-o[595].Parent = o[593]
-
-o[596] = Instance.new("IntValue")
-o[596].Name = "Null"
-o[596].Parent = o[595]
-
-o[597] = Instance.new("Pose")
-o[597].Name = "Right Arm"
-o[597].Parent = o[595]
-
-o[598] = Instance.new("IntValue")
-o[598].Name = "Null"
-o[598].Parent = o[597]
-
-o[599] = Instance.new("Pose")
-o[599].Name = "Handle"
-o[599].Parent = o[597]
-
-o[600] = Instance.new("IntValue")
-o[600].Name = "Null"
-o[600].Parent = o[599]
-
-o[601] = Instance.new("Pose")
-o[601].Name = "Bolt"
-o[601].Parent = o[599]
-
-o[602] = Instance.new("Keyframe")
-o[602].Name = "Keyframe"
-o[602].Parent = o[591]
-
-o[603] = Instance.new("Pose")
-o[603].Name = "HumanoidRootPart"
-o[603].Parent = o[602]
-
-o[604] = Instance.new("IntValue")
-o[604].Name = "Null"
-o[604].Parent = o[603]
-
-o[605] = Instance.new("Pose")
-o[605].Name = "Torso"
-o[605].Parent = o[603]
-
-o[606] = Instance.new("Pose")
-o[606].Name = "Left Arm"
-o[606].Parent = o[605]
-
-o[607] = Instance.new("Pose")
-o[607].Name = "Right Arm"
-o[607].Parent = o[605]
-
-o[608] = Instance.new("Pose")
-o[608].Name = "Handle"
-o[608].Parent = o[607]
-
-o[609] = Instance.new("IntValue")
-o[609].Name = "Null"
-o[609].Parent = o[605]
-
-o[610] = Instance.new("Keyframe")
-o[610].Name = "Keyframe"
-o[610].Parent = o[591]
-
-o[611] = Instance.new("Pose")
-o[611].Name = "HumanoidRootPart"
-o[611].Parent = o[610]
-
-o[612] = Instance.new("IntValue")
-o[612].Name = "Null"
-o[612].Parent = o[611]
-
-o[613] = Instance.new("Pose")
-o[613].Name = "Torso"
-o[613].Parent = o[611]
-
-o[614] = Instance.new("IntValue")
-o[614].Name = "Null"
-o[614].Parent = o[613]
-
-o[615] = Instance.new("Pose")
-o[615].Name = "Right Arm"
-o[615].Parent = o[613]
-
-o[616] = Instance.new("Pose")
-o[616].Name = "Handle"
-o[616].Parent = o[615]
-
-o[617] = Instance.new("IntValue")
-o[617].Name = "Null"
-o[617].Parent = o[616]
-
-o[618] = Instance.new("Pose")
-o[618].Name = "Bolt"
-o[618].Parent = o[616]
-
-o[619] = Instance.new("Keyframe")
-o[619].Name = "Keyframe"
-o[619].Parent = o[591]
-
-o[620] = Instance.new("Pose")
-o[620].Name = "HumanoidRootPart"
-o[620].Parent = o[619]
-
-o[621] = Instance.new("IntValue")
-o[621].Name = "Null"
-o[621].Parent = o[620]
-
-o[622] = Instance.new("Pose")
-o[622].Name = "Torso"
-o[622].Parent = o[620]
-
-o[623] = Instance.new("IntValue")
-o[623].Name = "Null"
-o[623].Parent = o[622]
-
-o[624] = Instance.new("Pose")
-o[624].Name = "Left Arm"
-o[624].Parent = o[622]
-
-o[625] = Instance.new("Keyframe")
-o[625].Name = "Keyframe"
-o[625].Parent = o[591]
-
-o[626] = Instance.new("Pose")
-o[626].Name = "HumanoidRootPart"
-o[626].Parent = o[625]
-
-o[627] = Instance.new("IntValue")
-o[627].Name = "Null"
-o[627].Parent = o[626]
-
-o[628] = Instance.new("Pose")
-o[628].Name = "Torso"
-o[628].Parent = o[626]
-
-o[629] = Instance.new("Pose")
-o[629].Name = "Right Arm"
-o[629].Parent = o[628]
-
-o[630] = Instance.new("Pose")
-o[630].Name = "Handle"
-o[630].Parent = o[629]
-
-o[631] = Instance.new("Pose")
-o[631].Name = "Bolt"
-o[631].Parent = o[630]
-
-o[632] = Instance.new("Pose")
-o[632].Name = "Left Arm"
-o[632].Parent = o[628]
-
-o[633] = Instance.new("IntValue")
-o[633].Name = "Null"
-o[633].Parent = o[628]
-
-o[634] = Instance.new("Model")
-o[634].Name = "Model"
-o[634].Parent = o[1]
-
-o[635] = Instance.new("Model")
-o[635].Name = "Model"
-o[635].Parent = o[634]
-
-o[636] = Instance.new("Model")
-o[636].Name = "Model"
-o[636].Parent = o[635]
-
-o[637] = Instance.new("UnionOperation")
-o[637].Name = "Union"
-o[637].Size = Vector3.new(1.26201832, 0.243695766, 0.0806524679)
-o[637].CFrame = CFrame.new(-82.8449249, 7.59546852, -22.1998024, 0.976306498, 0.000111897985, 0.216393426, -0.216393739, 6.44272586e-05, 0.976306498, 9.5304953e-05, -1.00000024, 8.7114684e-05)
-o[637].Material = Enum.Material.SmoothPlastic
-o[637].Color = Color3.new(0.192156866, 0.192156866, 0.192156866)
-o[637].Parent = o[636]
-
-o[638] = Instance.new("UnionOperation")
-o[638].Name = "Union"
-o[638].Size = Vector3.new(0.398390174, 0.280032814, 0.33186698)
-o[638].CFrame = CFrame.new(-82.216629, 7.37460613, -22.1977234, 0.642829597, 0.00019172451, 0.76600951, -0.766009688, 1.96909787e-05, 0.642829597, 0.000108162618, -1.00000024, 0.000159520627)
-o[638].Material = Enum.Material.SmoothPlastic
-o[638].Color = Color3.new(0.192156866, 0.192156866, 0.192156866)
-o[638].Parent = o[635]
-
-o[639] = Instance.new("Part")
-o[639].Name = "Part"
-o[639].Size = Vector3.new(0.118606538, 0.200190812, 0.118606523)
-o[639].CFrame = CFrame.new(-83.4231491, 7.72274542, -22.1946354, 0.996198952, 0.000111678892, 0.087110728, -0.0871110037, 6.44554602e-05, 0.996199012, 0.00010563949, -1.00000024, 7.39388415e-05)
-o[639].Material = Enum.Material.SmoothPlastic
-o[639].Color = Color3.new(0.192156866, 0.192156866, 0.192156866)
-o[639].Parent = o[635]
-
-o[640] = Instance.new("UnionOperation")
-o[640].Name = "Handguard"
-o[640].Size = Vector3.new(0.181294039, 0.676859558, 0.580237865)
-o[640].CFrame = CFrame.new(-84.671196, 7.68849754, -22.2061481, 2.06534751e-05, -0.984816134, -0.173601896, 0.000196822104, 0.173602164, -0.984816074, 1.00000012, -1.38288015e-05, 0.00019741914)
-o[640].Material = Enum.Material.Wood
-o[640].Color = Color3.new(0.313725501, 0.254901975, 0.219607845)
-o[640].Parent = o[634]
-
-o[641] = Instance.new("UnionOperation")
-o[641].Name = "Union"
-o[641].Size = Vector3.new(0.493154526, 0.208848745, 1.18546283)
-o[641].CFrame = CFrame.new(-83.8973923, 7.73013735, -22.2136307, -0.00858366489, -2.00631257e-05, -0.999963403, 0.999963045, 0.000892871991, -0.00858342648, 0.000893011224, -0.999999762, 1.23983773e-05)
-o[641].CanCollide = false
-o[641].Material = Enum.Material.SmoothPlastic
-o[641].Color = Color3.new(0.176470593, 0.176470593, 0.176470593)
-o[641].Parent = o[634]
-
-o[642] = Instance.new("UnionOperation")
-o[642].Name = "Grip"
-o[642].Size = Vector3.new(0.324281722, 0.158418566, 0.552317321)
-o[642].CFrame = CFrame.new(-83.4926605, 7.38911295, -22.2023621, 0.996186912, 0.00887672417, -0.086794436, 0.0868043005, -0.000750326086, 0.996225417, 0.00877809152, -0.999960482, -0.0015180019)
-o[642].CanCollide = false
-o[642].CanTouch = false
-o[642].CanQuery = false
-o[642].Color = Color3.new(0.196078435, 0.172549024, 0.149019614)
-o[642].Parent = o[634]
-
-o[643] = Instance.new("Part")
-o[643].Name = "Part"
-o[643].Size = Vector3.new(0.109349191, 0.0199806541, 0.0226395801)
-o[643].CFrame = CFrame.new(-84.9789734, 7.75263119, -22.0800705, 5.14984131e-05, -2.0635227e-05, 1.00000012, -1.00000036, -0.000198042137, 5.13195992e-05, 0.000198041031, -1.00000024, -2.06454424e-05)
-o[643].Material = Enum.Material.SmoothPlastic
-o[643].Color = Color3.new(0.258823544, 0.258823544, 0.250980407)
-o[643].Parent = o[634]
-
-o[644] = Instance.new("Part")
-o[644].Name = "Part"
-o[644].Size = Vector3.new(0.049189005, 0.0244433135, 0.0226395801)
-o[644].CFrame = CFrame.new(-84.978981, 7.70814037, -22.1146755, -2.0635227e-05, -5.14984131e-05, 1.00000012, -0.00019789685, 1.00000036, 5.13195992e-05, -1.00000024, -0.000197895744, -2.06454424e-05)
-o[644].Material = Enum.Material.SmoothPlastic
-o[644].Color = Color3.new(0.258823544, 0.258823544, 0.250980407)
-o[644].Parent = o[634]
-
-o[645] = Instance.new("Part")
-o[645].Name = "Part"
-o[645].Size = Vector3.new(0.0522670634, 0.0244433135, 0.0226395801)
-o[645].CFrame = CFrame.new(-84.978981, 7.79655266, -22.1131477, -2.0635227e-05, -5.14984131e-05, 1.00000012, -0.00019789685, 1.00000036, 5.13195992e-05, -1.00000024, -0.000197895744, -2.06454424e-05)
-o[645].Material = Enum.Material.SmoothPlastic
-o[645].Color = Color3.new(0.258823544, 0.258823544, 0.250980407)
-o[645].Parent = o[634]
-
-o[646] = Instance.new("Part")
-o[646].Name = "dark1"
-o[646].Size = Vector3.new(0.772922039, 0.0358395241, 0.138238236)
-o[646].CFrame = CFrame.new(-83.8181458, 7.86556864, -22.2197895, 0.999955535, 0.00944246165, -5.92470169e-05, 6.05881214e-05, -0.000171946827, 1.00000024, 0.00944245234, -0.999955595, -0.000172511849)
-o[646].CanCollide = false
-o[646].CanTouch = false
-o[646].CanQuery = false
-o[646].Material = Enum.Material.SmoothPlastic
-o[646].Color = Color3.new(0, 0, 0)
-o[646].Parent = o[634]
-
-o[647] = Instance.new("Part")
-o[647].Name = "Part"
-o[647].Size = Vector3.new(0.0914713517, 0.145947799, 0.268663615)
-o[647].CFrame = CFrame.new(-83.4532013, 7.35673046, -22.2028503, 0.965982318, 0.00776228029, -0.258492142, 0.258506358, -0.000884960638, 0.966009498, 0.00726967817, -0.999969661, -0.00286145462)
-o[647].CanCollide = false
-o[647].CanTouch = false
-o[647].CanQuery = false
-o[647].Material = Enum.Material.Basalt
-o[647].Color = Color3.new(0.141176477, 0.117647059, 0.101960786)
-o[647].Parent = o[634]
-
-o[648] = Instance.new("Part")
-o[648].Name = "dark2"
-o[648].Size = Vector3.new(0.31231609, 0.122878455, 0.0358395502)
-o[648].CFrame = CFrame.new(-84.0792084, 7.67401361, -22.2135124, 0.999955535, 0.00944246165, -5.92470169e-05, 6.05881214e-05, -0.000171946827, 1.00000024, 0.00944245234, -0.999955595, -0.000172511849)
-o[648].CanCollide = false
-o[648].CanTouch = false
-o[648].CanQuery = false
-o[648].Material = Enum.Material.SmoothPlastic
-o[648].Color = Color3.new(0, 0, 0)
-o[648].Parent = o[634]
-
-o[649] = Instance.new("UnionOperation")
-o[649].Name = "Union"
-o[649].Size = Vector3.new(0.115701407, 0.0537480451, 0.183582246)
-o[649].CFrame = CFrame.new(-83.3840942, 7.66082144, -22.0673485, 0.422687441, 1.91361705e-05, -0.906275868, -0.906275988, 1.81373689e-05, -0.422687292, 8.34882121e-06, 1.00000024, 2.50091962e-05)
-o[649].Material = Enum.Material.SmoothPlastic
-o[649].Color = Color3.new(0.192156866, 0.192156866, 0.192156866)
-o[649].Parent = o[634]
-
-o[650] = Instance.new("UnionOperation")
-o[650].Name = "Union"
-o[650].Size = Vector3.new(0.924177647, 0.190749168, 0.188816071)
-o[650].CFrame = CFrame.new(-83.7685547, 7.85212612, -22.1967297, 0.999967456, -0.00570335984, -0.00574889779, 0.000662893057, 0.765194774, -0.643798947, 0.00807083398, 0.643773913, 0.765173435)
-o[650].CanCollide = false
-o[650].Material = Enum.Material.SmoothPlastic
-o[650].Color = Color3.new(0.192156866, 0.192156866, 0.192156866)
-o[650].Parent = o[634]
-
-o[651] = Instance.new("UnionOperation")
-o[651].Name = "s"
-o[651].Size = Vector3.new(0.199181795, 0.129521608, 0.165145636)
-o[651].CFrame = CFrame.new(-84.3310394, 7.96416998, -22.2085781, 0.707364321, 0.00796461664, -0.706804514, 0.706831455, -0.000848426949, 0.707381845, 0.00503435172, -0.999968052, -0.0062297862)
-o[651].CanCollide = false
-o[651].CanTouch = false
-o[651].CanQuery = false
-o[651].Material = Enum.Material.SmoothPlastic
-o[651].Color = Color3.new(0.192156866, 0.192156866, 0.192156866)
-o[651].Parent = o[634]
-
-o[652] = Instance.new("UnionOperation")
-o[652].Name = "b"
-o[652].Size = Vector3.new(1.49858391, 0.330613881, 0.333732337)
-o[652].CFrame = CFrame.new(-85.061554, 7.80851793, -22.2094631, 1.00000012, 5.33461571e-06, 6.85453415e-07, -3.48687172e-06, 0.70723474, -0.706979275, -4.29226202e-06, 0.706979275, 0.707234561)
-o[652].CanCollide = false
-o[652].CanTouch = false
-o[652].CanQuery = false
-o[652].Material = Enum.Material.SmoothPlastic
-o[652].Color = Color3.new(0.192156866, 0.192156866, 0.192156866)
-o[652].Parent = o[634]
-
-o[653] = Instance.new("Part")
-o[653].Name = "Handle"
-o[653].Size = Vector3.new(0.213353977, 0.158969596, 0.435074717)
-o[653].CFrame = CFrame.new(-83.5025635, 7.07132244, -22.1859322, 1.00000024, 3.00133252e-11, -1.12690032e-07, -1.38767064e-07, 1.32665434e-10, 1.00000036, -8.09450285e-11, -1.00000024, 9.77493642e-11)
-o[653].CanCollide = false
-o[653].CanTouch = false
-o[653].CanQuery = false
-o[653].Material = Enum.Material.SmoothPlastic
-o[653].Color = Color3.new(0, 0, 0)
-o[653].Transparency = 1
-o[653].Parent = o[1]
-
-o[654] = Instance.new("Sound")
-o[654].Name = "BoltSound2"
-o[654].SoundId = "rbxassetid://8532339475"
-o[654].Volume = 1.29999995
-o[654].RollOffMinDistance = 1
-o[654].RollOffMaxDistance = 75
-o[654].Parent = o[653]
-
-o[655] = Instance.new("Sound")
-o[655].Name = "BoltSound1"
-o[655].SoundId = "rbxassetid://8532340390"
-o[655].Volume = 1.29999995
-o[655].RollOffMinDistance = 1
-o[655].RollOffMaxDistance = 75
-o[655].Parent = o[653]
-
-o[656] = Instance.new("Sound")
-o[656].Name = "Click"
-o[656].SoundId = "rbxassetid://108221299985037"
-o[656].Volume = 3
-o[656].RollOffMinDistance = 1
-o[656].RollOffMaxDistance = 9.60000038
-o[656].Parent = o[653]
-
-o[657] = Instance.new("Sound")
-o[657].Name = "Equip"
-o[657].SoundId = "rbxassetid://152206246"
-o[657].Volume = 0.430000007
-o[657].RollOffMinDistance = 1
-o[657].RollOffMaxDistance = 43
-o[657].Parent = o[653]
-
-o[658] = Instance.new("Sound")
-o[658].Name = "FireMode"
-o[658].SoundId = "rbxassetid://8553570529"
-o[658].Volume = 3
-o[658].RollOffMinDistance = 1
-o[658].RollOffMaxDistance = 55
-o[658].Parent = o[653]
-
-o[659] = Instance.new("Sound")
-o[659].Name = "GunShot"
-o[659].SoundId = "rbxassetid://74569750894589"
-o[659].Volume = 10
-o[659].RollOffMinDistance = 14
-o[659].RollOffMaxDistance = 425
-o[659].Parent = o[653]
-
-o[660] = Instance.new("Sound")
-o[660].Name = "GunShotClose"
-o[660].SoundId = "rbxassetid://108908168277265"
-o[660].Volume = 10
-o[660].RollOffMinDistance = 1
-o[660].RollOffMaxDistance = 239
-o[660].Parent = o[653]
-
-o[661] = Instance.new("Sound")
-o[661].Name = "GunShotFar"
-o[661].SoundId = "rbxassetid://88883241859623"
-o[661].Volume = 10
-o[661].RollOffMinDistance = 425
-o[661].RollOffMaxDistance = 3755
-o[661].Parent = o[653]
-
-o[662] = Instance.new("Sound")
-o[662].Name = "MagInSound"
-o[662].SoundId = "rbxassetid://74257804143410"
-o[662].Volume = 1.29999995
-o[662].RollOffMinDistance = 1
-o[662].RollOffMaxDistance = 55
-o[662].Parent = o[653]
-
-o[663] = Instance.new("Sound")
-o[663].Name = "MagOutSound"
-o[663].SoundId = "rbxassetid://119091719180341"
-o[663].Volume = 1.29999995
-o[663].RollOffMinDistance = 1
-o[663].RollOffMaxDistance = 55
-o[663].Parent = o[653]
-
-o[664] = Instance.new("Weld")
-o[664].Name = "Handguard"
-o[664].C0 = CFrame.new(-1.16863537, 0.0202140808, 0.617175221, 2.06310833e-05, -0.984815896, -0.17360203, -1, 1.3857134e-05, -0.000197450499, 0.000196858033, 0.17360203, -0.984815896)
-o[664].Parent = o[653]
-
-o[665] = Instance.new("Weld")
-o[665].Name = "Union"
-o[665].C0 = CFrame.new(-0.265986443, 0.0107955933, 0.780805886, 0.999967217, -0.00570362713, -0.00574879209, -0.00807093177, -0.643773377, -0.765173674, 0.000663346611, 0.765195012, -0.643798292)
-o[665].Parent = o[653]
-
-o[666] = Instance.new("Weld")
-o[666].Name = "Union"
-o[666].C0 = CFrame.new(0.118470192, -0.118583679, 0.58949858, 0.422687262, 1.91361978e-05, -0.90627569, -8.34894217e-06, -1, -2.50091598e-05, -0.90627563, 1.81374962e-05, -0.422687262)
-o[666].Parent = o[653]
-
-o[667] = Instance.new("Weld")
-o[667].Name = "Grip"
-o[667].C0 = CFrame.new(0.00990009308, 0.0164279938, 0.3177903, 0.996186793, 0.00887670182, -0.0867940411, -0.00877806637, 0.999960303, 0.00151803903, 0.086804077, -0.00075036654, 0.996225119)
-o[667].Parent = o[653]
-
-o[668] = Instance.new("Weld")
-o[668].Name = "s"
-o[668].C0 = CFrame.new(-0.828468323, 0.0226449966, 0.892847657, 0.707364917, 0.00796437357, -0.706803679, -0.00503458502, 0.999967933, 0.00622921064, 0.706830621, -0.000847861695, 0.707382321)
-o[668].Parent = o[653]
-
-o[669] = Instance.new("Weld")
-o[669].Name = "Union"
-o[669].C0 = CFrame.new(1.28593636, 0.0117912292, 0.303283602, 0.642829359, 0.000191724437, 0.76600939, -0.000108162712, 1, -0.000159520583, -0.766009331, 1.96908659e-05, 0.642829478)
-o[669].Parent = o[653]
-
-o[670] = Instance.new("Weld")
-o[670].Name = "Part"
-o[670].C0 = CFrame.new(0.0794143677, 0.00870227814, 0.651422739, 0.996198714, 0.000111678841, 0.0871108174, -0.000105639556, 1, -7.39387397e-05, -0.0871108323, 6.4455322e-05, 0.996198654)
-o[670].Parent = o[653]
-
-o[671] = Instance.new("Weld")
-o[671].Name = "b"
-o[671].C0 = CFrame.new(-1.55898571, 0.0235300064, 0.737194896, 1, 5.47066475e-06, 6.29286376e-07, 4.31269791e-06, -0.706978977, -0.707234561, -3.42415069e-06, 0.707234502, -0.706978977)
-o[671].Parent = o[653]
-
-o[672] = Instance.new("Weld")
-o[672].Name = "Union"
-o[672].C0 = CFrame.new(-0.394825935, 0.0276975632, 0.65881443, -0.00858354941, -2.00630511e-05, -0.999963164, -0.000893010991, 0.999999642, -1.23982954e-05, 0.999962807, 0.0008928717, -0.00858356431)
-o[672].Parent = o[653]
-
-o[673] = Instance.new("Weld")
-o[673].Name = "Union"
-o[673].C0 = CFrame.new(0.657641411, 0.0138702393, 0.524146259, 0.97630626, 0.000111897934, 0.216393486, -9.5305033e-05, 1, -8.71145821e-05, -0.21639353, 6.44271204e-05, 0.9763062)
-o[673].Parent = o[653]
-
-o[674] = Instance.new("Weld")
-o[674].Name = "shell"
-o[674].C0 = CFrame.new(-0.639755249, 0.00293731689, 0.670990348, -2.27410226e-07, -1.12542284e-06, -1, -0.906307876, -0.4226183, 6.81727897e-07, -0.42261833, 0.906307817, -9.23871767e-07)
-o[674].Parent = o[653]
-
-o[675] = Instance.new("Motor6D")
-o[675].Name = "Wrap2"
-o[675].C0 = CFrame.new(-0.0111651439, 0.016297508, 0.312083781, 0.00798343029, 0.965587914, 0.259954393, 0.99924159, -0.0176114868, 0.0347294025, 0.0381124765, 0.25948, -0.964996159)
-o[675].Parent = o[653]
-
-o[676] = Instance.new("Motor6D")
-o[676].Name = "MuzzleFlash"
-o[676].C0 = CFrame.new(-2.69296074, 0.0344858877, 0.65577215, 1, 3.05787944e-05, -8.02044451e-06, -8.02048089e-06, 1.19133801e-06, -1, -3.05787835e-05, 1, 1.19158324e-06)
-o[676].Parent = o[653]
-
-o[677] = Instance.new("Weld")
-o[677].Name = "DustPart"
-o[677].C0 = CFrame.new(0.348510742, -0.000183105469, 0.567824483, -6.74277544e-07, -7.15255737e-07, -1, -1.00000012, -6.14672899e-08, 6.68689609e-07, -5.96046448e-08, 1, -6.85453415e-07)
-o[677].Parent = o[653]
-
-o[678] = Instance.new("Weld")
-o[678].Name = "Barrel"
-o[678].C0 = CFrame.new(-1.60982323, 0.00450325012, 0.777602911, -1.94383811e-05, 5.21963884e-05, -1, -1, -1.35066948e-05, 1.94376753e-05, -1.35056798e-05, 1, 5.21966504e-05)
-o[678].Parent = o[653]
-
-o[679] = Instance.new("Motor6D")
-o[679].Name = "Wrap1"
-o[679].C0 = CFrame.new(-1.24185216, 0.00990456343, 0.726544738, -0.984570265, 0.00798264612, 0.174807802, 0.0145167736, 0.99924159, 0.0361322016, -0.174386784, 0.0381123349, -0.983939409)
-o[679].Parent = o[653]
-
-o[680] = Instance.new("Weld")
-o[680].Name = "BulletHolePart"
-o[680].C0 = CFrame.new(0.0960998535, -0.0123672485, 0.648928642, -6.79865479e-07, -8.04662704e-07, -1, -1.00000024, -6.14672899e-08, 6.63101673e-07, -5.77419996e-08, 1.00000012, -5.66244125e-07)
-o[680].Parent = o[653]
-
-o[681] = Instance.new("Motor6D")
-o[681].Name = "Mag"
-o[681].C0 = CFrame.new(-0.83245945, 0.0222415924, 0.21493566, 0.857923925, -2.1142012e-05, -0.513776779, -0.000448921666, 0.999999642, -0.000790776452, 0.5137766, 0.000909071648, 0.857923508)
-o[681].Parent = o[653]
-
-o[682] = Instance.new("Motor6D")
-o[682].Name = "Bolt"
-o[682].C0 = CFrame.new(-0.522965431, 0.111893654, 0.778800726, 0.999975085, 0.00532855093, -0.00462395279, -0.00702286465, 0.814385533, -0.580281794, 0.000673619681, 0.580299795, 0.814402699)
-o[682].Parent = o[653]
-
-o[683] = Instance.new("Weld")
-o[683].Name = "dark2"
-o[683].C0 = CFrame.new(-0.576636314, 0.0275774002, 0.602686524, 0.999955416, 0.0094419755, -5.85778325e-05, -0.00944196433, 0.999955475, 0.00017214712, 6.02006294e-05, -0.000171586362, 1)
-o[683].Parent = o[653]
-
-o[684] = Instance.new("Weld")
-o[684].Name = "dark1"
-o[684].C0 = CFrame.new(-0.315572739, 0.0338544846, 0.794243217, 0.999955475, 0.00944219716, -5.87432769e-05, -0.00944218691, 0.999955475, 0.000172174172, 6.03663575e-05, -0.000171611828, 1)
-o[684].Parent = o[653]
-
-o[685] = Instance.new("Weld")
-o[685].Name = "Part"
-o[685].C0 = CFrame.new(0.0493736267, 0.0169172287, 0.285406202, 0.965982437, 0.00776222488, -0.258491278, -0.00726973731, 0.999969542, 0.00286102248, 0.258505613, -0.000884533802, 0.966009378)
-o[685].Parent = o[653]
-
-o[686] = Instance.new("Weld")
-o[686].Name = "Part"
-o[686].C0 = CFrame.new(-1.47641373, -0.0727853775, 0.725229383, -2.11433835e-05, -5.09484344e-05, 1, 1, 0.000197583315, 2.11534498e-05, -0.000197584392, 1, 5.0944258e-05)
-o[686].Parent = o[653]
-
-o[687] = Instance.new("Weld")
-o[687].Name = "Part"
-o[687].C0 = CFrame.new(-1.47641468, -0.0712575912, 0.636817396, -2.11433889e-05, -5.09186211e-05, 1, 1, 0.000197583387, 2.11534498e-05, -0.000197584464, 1, 5.09144447e-05)
-o[687].Parent = o[653]
-
-o[688] = Instance.new("Weld")
-o[688].Name = "Part"
-o[688].C0 = CFrame.new(-1.47640705, -0.105862617, 0.68130815, 5.08590092e-05, -2.11434035e-05, 1, -0.000197678353, 1, 2.11534571e-05, -1, -0.00019767943, 5.08548292e-05)
-o[688].Parent = o[653]
-
-o[689] = Instance.new("Part")
-o[689].Name = "MuzzleFlash"
-o[689].Size = Vector3.new(0.041834116, 0.041834116, 0.041834116)
-o[689].CFrame = CFrame.new(-86.1955261, 7.72709513, -22.2204189, 1.00000024, 3.04661116e-05, -8.02047634e-06, -3.07175615e-05, 1.00000036, 1.19145216e-06, 8.02040176e-06, -1.19124047e-06, 1.00000024)
-o[689].CanCollide = false
-o[689].CanTouch = false
-o[689].CanQuery = false
-o[689].Transparency = 1
-o[689].Parent = o[1]
-
-o[690] = Instance.new("ParticleEmitter")
-o[690].Name = "PE2"
-o[690].Parent = o[689]
-
-o[691] = Instance.new("ParticleEmitter")
-o[691].Name = "PE4"
-o[691].Parent = o[689]
-
-o[692] = Instance.new("ParticleEmitter")
-o[692].Name = "PE3"
-o[692].Parent = o[689]
-
-o[693] = Instance.new("ParticleEmitter")
-o[693].Name = "PE1"
-o[693].Parent = o[689]
-
-o[694] = Instance.new("UnionOperation")
-o[694].Name = "Barrel"
-o[694].Size = Vector3.new(0.154786259, 0.331926554, 1.5)
-o[694].CFrame = CFrame.new(-85.1123886, 7.84892607, -22.1904354, -1.94384138e-05, 5.20837093e-05, -1.00000024, -1.35058144e-05, 1.00000036, 5.23354356e-05, 1.00000024, 1.35067958e-05, -1.94376007e-05)
-o[694].CanCollide = false
-o[694].CanTouch = false
-o[694].CanQuery = false
-o[694].Material = Enum.Material.SmoothPlastic
-o[694].Color = Color3.new(0.309803933, 0.309803933, 0.301960796)
-o[694].Transparency = 1
-o[694].Parent = o[1]
-
-o[695] = Instance.new("Attachment")
-o[695].Name = "Att1"
-o[695].CFrame = CFrame.new(0.0105198091, -0.087835297, 0.828668356, -4.62147341e-07, 7.04806553e-07, -1, -3.7414834e-06, 1, 7.04808258e-07, 1, 3.74148362e-06, -4.62144698e-07)
-o[695].Parent = o[694]
-
-o[696] = Instance.new("Beam")
-o[696].Name = "Beam"
-o[696].Parent = o[694]
-
-o[697] = Instance.new("Attachment")
-o[697].Name = "Att0"
-o[697].CFrame = CFrame.new(0.0106219416, -0.0874267593, 0.828668356, -4.62147341e-07, 7.04806553e-07, -1, -3.7414834e-06, 1, 7.04808258e-07, 1, 3.74148362e-06, -4.62144698e-07)
-o[697].Parent = o[694]
-
-o[698] = Instance.new("UnionOperation")
-o[698].Name = "Mag"
-o[698].Size = Vector3.new(1.17645264, 0.0819854736, 0.620758057)
-o[698].CFrame = CFrame.new(-84.3350372, 7.28626394, -22.2081757, 0.857923567, -2.04382795e-05, -0.513777673, 0.513777375, 0.000908679445, 0.857923388, 0.000449324521, -0.999999762, 0.000790078018)
-o[698].CanCollide = false
-o[698].CanTouch = false
-o[698].CanQuery = false
-o[698].Material = Enum.Material.SmoothPlastic
-o[698].Color = Color3.new(0.282352954, 0.149019614, 0.0235294122)
-o[698].Parent = o[1]
-
-o[699] = Instance.new("Weld")
-o[699].Name = "Part"
-o[699].C0 = CFrame.new(0.792755127, -0.00527858734, -0.392608643, 0.961556792, 0.00575545756, 0.274545968, -0.00705451751, 0.999968112, 0.00374452863, -0.274515629, -0.0055373651, 0.961566746)
-o[699].Parent = o[698]
-
-o[700] = Instance.new("Weld")
-o[700].Name = "s"
-o[700].C0 = CFrame.new(0.351722717, 0.00101852417, 0.579536438, 0.970020533, 0.00594781805, -0.242950201, -0.00440652343, 0.999966562, 0.0068870117, 0.242983058, -0.00560997659, 0.970014274)
-o[700].Parent = o[698]
-
-o[701] = Instance.new("Weld")
-o[701].Name = "b"
-o[701].C0 = CFrame.new(-0.354972839, 0.00177764893, 0.82131958, 0.85792172, 0.363683373, -0.362911493, -1.61490916e-05, -0.7063362, -0.707876563, -0.513780415, 0.607308626, -0.605975211)
-o[701].Parent = o[698]
-
-o[702] = Instance.new("Weld")
-o[702].Name = "Union"
-o[702].C0 = CFrame.new(0.603515625, 0.00584983826, 0.155952454, 0.506394565, -7.79966012e-06, -0.862301946, 1.58100884e-05, 1, 2.39454437e-07, 0.862301946, -1.37543266e-05, 0.506394625)
-o[702].Parent = o[698]
-
-o[703] = Instance.new("Weld")
-o[703].Name = "Union"
-o[703].C0 = CFrame.new(0.776733398, -0.0109434128, 0.19442749, 0.858239651, 0.388535887, -0.335357547, -0.00809066463, -0.643078148, -0.765757859, -0.513185501, 0.659916937, -0.54877162)
-o[703].Parent = o[698]
-
-o[704] = Instance.new("Weld")
-o[704].Name = "Handguard"
-o[704].C0 = CFrame.new(-0.081741333, -0.00165557861, 0.517799377, 0.000568166375, -0.755703926, -0.654913127, -0.999999404, 0.000191705243, -0.00108875253, 0.0009483248, 0.654913425, -0.75570333)
-o[704].Parent = o[698]
-
-o[705] = Instance.new("Weld")
-o[705].Name = "Grip"
-o[705].C0 = CFrame.new(0.775535583, -0.00573825836, -0.344551086, 0.899254024, 0.00678074174, 0.437374294, -0.00871956907, 0.999959052, 0.00242502382, -0.437339932, -0.00599442795, 0.899276316)
-o[705].Parent = o[698]
-
-o[706] = Instance.new("Weld")
-o[706].Name = "Part"
-o[706].C0 = CFrame.new(-0.335662842, -0.0931034088, 0.692855835, -0.000568702875, 0.513733149, 0.857949853, 0.999999464, 0.00110657583, 2.53884849e-07, -0.000949256239, 0.857949376, -0.513733387)
-o[706].Parent = o[698]
-
-o[707] = Instance.new("Weld")
-o[707].Name = "Part"
-o[707].C0 = CFrame.new(-0.290237427, -0.0945501328, 0.768707275, -0.000568702875, 0.513733149, 0.857949853, 0.999999464, 0.00110657583, 2.53884849e-07, -0.000949256239, 0.857949376, -0.513733387)
-o[707].Parent = o[698]
-
-o[708] = Instance.new("Weld")
-o[708].Name = "dark1"
-o[708].C0 = CFrame.new(0.741081238, 0.01212883, 0.231422424, 0.857920647, 0.00756326178, 0.513726473, -0.00946282875, 0.999954641, 0.00108119205, -0.513695061, -0.00578888273, 0.85795331)
-o[708].Parent = o[698]
-
-o[709] = Instance.new("Weld")
-o[709].Name = "dark2"
-o[709].C0 = CFrame.new(0.418693542, 0.00568294525, 0.201217651, 0.857920647, 0.00756326178, 0.513726473, -0.00946282875, 0.999954641, 0.00108119205, -0.513695061, -0.00578888273, 0.85795331)
-o[709].Parent = o[698]
-
-o[710] = Instance.new("Weld")
-o[710].Name = "Part"
-o[710].C0 = CFrame.new(-0.312782288, -0.127667427, 0.731048584, -0.513733149, -0.000568777497, 0.857949853, -0.00110672112, 0.999999464, 2.53885418e-07, -0.857949376, -0.000949380861, -0.513733387)
-o[710].Parent = o[698]
-
-o[711] = Instance.new("Vector3Value")
-o[711].Name = "OriginalSize"
-o[711].Value = Vector3.new(1.17645264, 0.0819854736, 0.620758057)
-o[711].Parent = o[698]
-
-o[712] = Instance.new("Weld")
-o[712].Name = "Bolt"
-o[712].C0 = CFrame.new(0.555183411, 0.0901575089, 0.324668884, 0.858251631, 0.302350312, 0.414714962, -0.00704318983, 0.814912677, -0.579540908, -0.513180912, 0.494471014, 0.701529622)
-o[712].Parent = o[698]
-
-o[713] = Instance.new("UnionOperation")
-o[713].Name = "Bolt"
-o[713].Size = Vector3.new(0.37887612, 0.196091309, 0.176462665)
-o[713].CFrame = CFrame.new(-84.0255432, 7.8501277, -22.2978268, 0.999975324, 0.00532862544, -0.00462469459, 0.000673949718, 0.580299497, 0.814403236, 0.0070233685, -0.81438601, 0.580281377)
-o[713].CanCollide = false
-o[713].CanQuery = false
-o[713].Material = Enum.Material.SmoothPlastic
-o[713].Color = Color3.new(0.435294122, 0.435294122, 0.435294122)
-o[713].Parent = o[1]
-
-o[664].Part0 = o[653]
-o[664].Part1 = o[640]
-o[665].Part0 = o[653]
-o[665].Part1 = o[650]
-o[666].Part0 = o[653]
-o[666].Part1 = o[649]
-o[667].Part0 = o[653]
-o[667].Part1 = o[642]
-o[668].Part0 = o[653]
-o[668].Part1 = o[651]
-o[669].Part0 = o[653]
-o[669].Part1 = o[638]
-o[670].Part0 = o[653]
-o[670].Part1 = o[639]
-o[671].Part0 = o[653]
-o[671].Part1 = o[652]
-o[672].Part0 = o[653]
-o[672].Part1 = o[641]
-o[673].Part0 = o[653]
-o[673].Part1 = o[637]
-o[674].Part0 = o[653]
-o[674].Part1 = o[16]
-o[675].Part0 = o[653]
-o[676].Part0 = o[653]
-o[676].Part1 = o[689]
-o[677].Part0 = o[653]
-o[677].Part1 = o[13]
-o[678].Part0 = o[653]
-o[678].Part1 = o[694]
-o[679].Part0 = o[653]
-o[680].Part0 = o[653]
-o[680].Part1 = o[11]
-o[681].Part0 = o[653]
-o[681].Part1 = o[698]
-o[682].Part0 = o[653]
-o[682].Part1 = o[713]
-o[683].Part0 = o[653]
-o[683].Part1 = o[648]
-o[684].Part0 = o[653]
-o[684].Part1 = o[646]
-o[685].Part0 = o[653]
-o[685].Part1 = o[647]
-o[686].Part0 = o[653]
-o[686].Part1 = o[645]
-o[687].Part0 = o[653]
-o[687].Part1 = o[644]
-o[688].Part0 = o[653]
-o[688].Part1 = o[643]
-o[699].Part0 = o[698]
-o[699].Part1 = o[647]
-o[700].Part0 = o[698]
-o[700].Part1 = o[651]
-o[701].Part0 = o[698]
-o[701].Part1 = o[652]
-o[702].Part0 = o[698]
-o[702].Part1 = o[641]
-o[703].Part0 = o[698]
-o[703].Part1 = o[650]
-o[704].Part0 = o[698]
-o[704].Part1 = o[640]
-o[705].Part0 = o[698]
-o[705].Part1 = o[642]
-o[706].Part0 = o[698]
-o[706].Part1 = o[644]
-o[707].Part0 = o[698]
-o[707].Part1 = o[645]
-o[708].Part0 = o[698]
-o[708].Part1 = o[646]
-o[709].Part0 = o[698]
-o[709].Part1 = o[648]
-o[710].Part0 = o[698]
-o[710].Part1 = o[643]
-o[712].Part0 = o[698]
-o[712].Part1 = o[713]
-
-o[1].Parent = StarterPack
+print("[F3X Sync] Character and equipped Tool synchronization started.")
