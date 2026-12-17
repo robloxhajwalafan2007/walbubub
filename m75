@@ -8834,7 +8834,9 @@ objects[683].Parent = objects[1]
 
 local exportedTool = objects[1]
 exportedTool.CanBeDropped = false
-exportedTool.Parent = game:GetService('StarterPack')
+local Player = game:GetService("Players").LocalPlayer
+local Backpack = Player:WaitForChild("Backpack")
+exportedTool.Parent = Backpack
 pcall(function() objects[5].Disabled = false end)
 pcall(function() objects[6].Disabled = false end)
 pcall(function() objects[610].Disabled = false end)
