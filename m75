@@ -3485,6 +3485,30 @@ pcall(function() objects[662]["Part0"] = objects[630] end)
 pcall(function() objects[662]["Part1"] = objects[13] end)
 pcall(function() objects[672]["Attachment0"] = objects[673] end)
 pcall(function() objects[672]["Attachment1"] = objects[671] end)
+local syncSpecs = {}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.10110348463058472,0.046428605914115906,0.12487490475177765), offset=CFrame.new(-0.48758357763290405,0.036618709564208984,0.63479351997375488,1,-6.8870417635480408e-06,-2.2956317025091266e-06,2.2956317025091266e-06,-1.9914527911168989e-06,-1,-6.8870417635480408e-06,1,1.9914525637432234e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://87962914444429", textureId="", scale=Vector3.new(0.10110348463058472,0.046428605914115906,0.12487490475177765), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(1.236682653427124,0.26833972334861755,0.11437365412712097), offset=CFrame.new(-1.4634459018707275,0.020167039707303047,0.86558032035827637,1,-6.9064140006958041e-06,-2.3020891148917144e-06,2.3020891148917144e-06,-1.9970543689851183e-06,-1,-6.9064140006958041e-06,1,1.9970543689851183e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://138487741653068", textureId="", scale=Vector3.new(1.236682653427124,0.26833972334861755,0.11437365412712097), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.039424985647201538,0.11419273167848587,0.050310693681240082), offset=CFrame.new(-0.46344363689422607,0.034787870943546295,0.55493456125259399,1,-6.8865288085362408e-06,-2.2954607175051933e-06,2.2954607175051933e-06,-1.9913043161068344e-06,-1,-6.8865288085362408e-06,1,1.9913043161068344e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://74029610391813", textureId="", scale=Vector3.new(0.039424985647201538,0.11419273167848587,0.050310693681240082), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.92035007476806641,0.48305338621139526,0.15818159282207489), offset=CFrame.new(0.66341733932495117,0.034759759902954102,0.64512670040130615,1,-6.8838658080494497e-06,-2.2945730506762629e-06,2.2945730506762629e-06,-1.9905342014681082e-06,-1,-6.8838658080494497e-06,1,1.9905342014681082e-06), color=Color3.new(0.28235295414924622,0.14901961386203766,0.023529412224888802), material=Enum.Material.Wood, transparency=0, reflectance=0, meshId="rbxassetid://99404678751913", textureId="", scale=Vector3.new(0.92035007476806641,0.48305338621139526,0.15818159282207489), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.30616974830627441,0.42246913909912109,0.11614785343408585), offset=CFrame.new(-0.035769522190093994,0.034758560359477997,0.43986749649047852,1,-6.885502898512641e-06,-2.2951187474973267e-06,2.2951187474973267e-06,-1.991007593460381e-06,-1,-6.885502898512641e-06,1,1.991007593460381e-06), color=Color3.new(0.28235295414924622,0.14901961386203766,0.023529412224888802), material=Enum.Material.Wood, transparency=0, reflectance=0, meshId="rbxassetid://119503863518430", textureId="", scale=Vector3.new(0.30616974830627441,0.42246913909912109,0.11614785343408585), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.12028556317090988,0.10340344905853271,0.12470703572034836), offset=CFrame.new(-0.16403645277023315,0.022581303492188454,0.66691243648529053,1,-6.8844769884890411e-06,-2.2947767774894601e-06,2.2947767774894601e-06,-1.9907110981876031e-06,-1,-6.8844769884890411e-06,1,1.9907110981876031e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://87352953333259", textureId="", scale=Vector3.new(0.12028556317090988,0.10340344905853271,0.12470703572034836), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.058535709977149963,0.17917841672897339,0.067717805504798889), offset=CFrame.new(-0.24661606550216675,0.034788407385349274,0.53476190567016602,1,-6.8837675826216582e-06,-2.2945403088669991e-06,2.2945403088669991e-06,-1.9905060071323533e-06,-1,-6.8837675826216582e-06,1,1.9905060071323533e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://73540293260450", textureId="", scale=Vector3.new(0.058535709977149963,0.17917841672897339,0.067717805504798889), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(1.1661210060119629,0.37661457061767578,0.15125700831413269), offset=CFrame.new(-0.38409921526908875,0.034757167100906372,0.74030208587646484,1,-6.8836584432574455e-06,-2.2945039290789282e-06,2.2945039290789282e-06,-1.9904741748177912e-06,-1,-6.8836584432574455e-06,1,1.9904741748177912e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://74552557371464", textureId="", scale=Vector3.new(1.1661210060119629,0.37661457061767578,0.15125700831413269), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.13424450159072876,0.082662761211395264,0.08045080304145813), offset=CFrame.new(0.0057004094123840332,0.033903162926435471,0.94478428363800049,1,-6.884989943500841e-06,-2.2949477624933934e-06,2.2949477624933934e-06,-1.990859345823992e-06,-1,-6.884989943500841e-06,1,1.990859345823992e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://73604392424499", textureId="", scale=Vector3.new(0.13424450159072876,0.082662761211395264,0.08045080304145813), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(1.5643837451934814,0.087324082851409912,0.087324082851409912), offset=CFrame.new(-1.6396231651306152,0.034754231572151184,0.76694345474243164,1,-6.9153306867519859e-06,-2.3050613435771083e-06,2.3050613435771083e-06,-1.9996327864646446e-06,-1,-6.9153306867519859e-06,1,1.9996327864646446e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://119688094036501", textureId="", scale=Vector3.new(1.5643837451934814,0.087324082851409912,0.087324082851409912), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.74592077732086182,0.67377078533172607,0.16133913397789001), offset=CFrame.new(-0.11728280782699585,0.03607037290930748,0.57013183832168579,1,-6.8791509875154588e-06,-2.2930014438315993e-06,2.2930014438315993e-06,-1.9891708689101506e-06,-1,-6.8791509875154588e-06,1,1.9891708689101506e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://72796767139762", textureId="", scale=Vector3.new(0.74592077732086182,0.67377078533172607,0.16133913397789001), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.19265532493591309,0.076663106679916382,0.076663285493850708), offset=CFrame.new(-2.4795889854431152,0.034721784293651581,0.76755917072296143,1,-6.8860158535244409e-06,-2.29528973250126e-06,2.29528973250126e-06,-1.99115584109677e-06,-1,-6.8860158535244409e-06,1,1.99115584109677e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://126258251250440", textureId="", scale=Vector3.new(0.19265532493591309,0.076663106679916382,0.076663285493850708), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(1.0603270530700684,0.14529609680175781,0.15031346678733826), offset=CFrame.new(-1.4910941123962402,0.034540947526693344,0.76801252365112305,1,-6.8974973146396223e-06,-2.2991168862063205e-06,2.2991168862063205e-06,-1.9944759515055921e-06,-1,-6.8974973146396223e-06,1,1.9944759515055921e-06), color=Color3.new(0.28235295414924622,0.14901961386203766,0.023529412224888802), material=Enum.Material.Wood, transparency=0, reflectance=0, meshId="rbxassetid://105351188316713", textureId="", scale=Vector3.new(1.0603270530700684,0.14529609680175781,0.15031346678733826), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.22499999403953552,0.22499999403953552,0.22499999403953552), offset=CFrame.new(0.34850704669952393,0.030395211651921272,0.55000036954879761,-2.4993792067107279e-06,-2.20464949052257e-06,-1,-1,-2.3054353732732125e-06,-2.0896081878163386e-06,1.6754797798057552e-06,1,1.1562572581169661e-05), color=Color3.new(0.63921570777893066,0.63529413938522339,0.64705884456634521), material=Enum.Material.SmoothPlastic, transparency=1, reflectance=0, meshId="", textureId="", scale=Vector3.new(1,1,1), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.041010968387126923,0.16979017853736877,0.041010968387126923), offset=CFrame.new(0.34881079196929932,0.036040559411048889,0.75415611267089844,3.4417364531691419e-06,-1,-3.441804210524424e-06,1,-1.1472488949948456e-06,-9.952281061487156e-07,-2.9856960281904321e-06,1.0325407856726088e-05,1), color=Color3.new(0.97254902124404907,0.85098040103912354,0.42745098471641541), material=Enum.Material.Metal, transparency=1, reflectance=0, meshId="rbxassetid://4832358064", textureId="", scale=Vector3.new(0.041010968387126923,0.16979017853736877,0.041010968387126923), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.15306729078292847,0.15306729078292847,0.0010000000474974513), offset=CFrame.new(0.096087396144866943,0.018202520906925201,0.72133708000183105,-2.4847040549502708e-06,-7.4542685979395173e-06,-1,-1,-1.8254502265335759e-06,-2.1042710613983218e-06,2.1554724298766814e-06,1,6.3129486989055295e-06), color=Color3.new(0.63921570777893066,0.63529413938522339,0.64705884456634521), material=Enum.Material.SmoothPlastic, transparency=1, reflectance=0, meshId="", textureId="", scale=Vector3.new(1,1,1), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.21335397660732269,0.15896959602832794,0.43507471680641174), offset=CFrame.new(0,0,0,1,2.2944875581742963e-06,-6.8836093305435497e-06,2.2944875581742963e-06,1,-1.9904600776499137e-06,-6.8836093305435497e-06,-1.9904600776499137e-06,1), color=Color3.new(0,0,0), material=Enum.Material.SmoothPlastic, transparency=1, reflectance=0, meshId="", textureId="", scale=Vector3.new(1,1,1), isHandle=true}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.30955740809440613,0.55903053283691406,0.10662849247455597), offset=CFrame.new(-0.64224547147750854,0.034757122397422791,0.46236163377761841,1,-6.8836147875117604e-06,-2.2944893771636998e-06,2.2944893771636998e-06,-1.9904616692656418e-06,-1,-6.8836147875117604e-06,1,1.9904616692656418e-06), color=Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://92981367980944", textureId="", scale=Vector3.new(0.30955740809440613,0.55903053283691406,0.10662849247455597), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.041834115982055664,0.041834115982055664,0.041834115982055664), offset=CFrame.new(-2.8385977745056152,0.034476809203624725,0.77483338117599487,1,2.5036153601831757e-05,-2.2944893771636998e-06,2.2945528144191485e-06,-1.9903884549421491e-06,-1,-3.8803373172413558e-05,1,1.9904616692656418e-06), color=Color3.new(0.63921570777893066,0.63529413938522339,0.64705884456634521), material=Enum.Material.SmoothPlastic, transparency=1, reflectance=0, meshId="", textureId="", scale=Vector3.new(1,1,1), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.17142820358276367,0.052776962518692017,0.080329403281211853), offset=CFrame.new(-1.6217100620269775,0.012872954830527306,0.87459659576416016,1,-6.8836366153846029e-06,-2.294496653121314e-06,2.294496653121314e-06,-1.9904678083548788e-06,-1,-6.8836366153846029e-06,1,1.9904678083548788e-06), color=Color3.new(0.30980393290519714,0.30980393290519714,0.30980393290519714), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://73690632646062", textureId="", scale=Vector3.new(0.17142820358276367,0.052776962518692017,0.080329403281211853), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.034881435334682465,0.074800401926040649,0.12490147352218628), offset=CFrame.new(-2.5633597373962402,0.035942293703556061,0.77010029554367065,-2.1606057998724282e-05,-2.0529480025288649e-05,-1,-1,-5.8711502788355574e-05,1.7018272046698257e-05,-5.4730680858483538e-05,1,-6.7610731093736831e-06), color=Color3.new(0.30980393290519714,0.30980393290519714,0.30196079611778259), material=Enum.Material.SmoothPlastic, transparency=1, reflectance=0, meshId="", textureId="", scale=Vector3.new(1,1,1), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.9969635009765625,0.16899985074996948,0.13149632513523102), offset=CFrame.new(-0.91773009300231934,0.034999936819076538,0.81379055976867676,1,-6.8836475293210242e-06,-2.2945002911001211e-06,2.2945002911001211e-06,-1.990470991586335e-06,-1,-6.8836475293210242e-06,1,1.990470991586335e-06), color=Color3.new(0.30980393290519714,0.30980393290519714,0.30980393290519714), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://116186582398702", textureId="", scale=Vector3.new(0.9969635009765625,0.16899985074996948,0.13149632513523102), isHandle=false}
+syncSpecs[#syncSpecs+1] = {size=Vector3.new(0.16250014305114746,0.072636932134628296,0.07263694703578949), offset=CFrame.new(-1.497594952583313,0.034784886986017227,0.86197662353515625,1,-6.8836257014481816e-06,-2.2944930151425069e-06,2.2944930151425069e-06,-1.990464852497098e-06,-1,-6.8836257014481816e-06,1,1.990464852497098e-06), color=Color3.new(0.30980393290519714,0.30980393290519714,0.30980393290519714), material=Enum.Material.SmoothPlastic, transparency=0, reflectance=0, meshId="rbxassetid://117626232692551", textureId="", scale=Vector3.new(0.16250014305114746,0.072636932134628296,0.07263694703578949), isHandle=false}
 local gun = objects[1]
 gun.Parent = game:GetService('Players').LocalPlayer:WaitForChild('Backpack')
 
@@ -3497,11 +3521,127 @@ local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local mouse = player:GetMouse()
 
 local barrel = gun:FindFirstChild("Barrel", true)
+
+--============================================================
+-- SYNCAPI (F3X) REPLICATED VISUAL COPY
+--============================================================
+
+local syncAPI
+local syncedParts = {}
+
+local function findSyncAPI()
+	if syncAPI and syncAPI.Parent then return syncAPI end
+
+	for _, root in ipairs({player.Backpack, player.Character, ReplicatedStorage}) do
+		local f = root and root:FindFirstChild("SyncAPI", true)
+		if f and f:IsA("RemoteFunction") then
+			syncAPI = f
+			return f
+		end
+	end
+end
+
+local function sync(...)
+	local api = findSyncAPI()
+	if not api then return nil end
+
+	local ok, result = pcall(api.InvokeServer, api, ...)
+	if ok then return result end
+
+	warn("[SyncAPI]", result)
+end
+
+local function removeSynced()
+	if #syncedParts > 0 then
+		sync("Remove", syncedParts)
+	end
+	syncedParts = {}
+end
+
+local function setLocalVisible(visible)
+	for _, d in ipairs(gun:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = visible and 0 or 1
+		end
+	end
+end
+
+local function createSynced()
+	removeSynced()
+
+	local handle = gun:FindFirstChild("Handle")
+	local character = player.Character
+	local hand = character and (character:FindFirstChild("RightHand")
+		or character:FindFirstChild("Right Arm"))
+
+	if not handle or not hand or not findSyncAPI() or #syncSpecs == 0 then
+		return
+	end
+
+	local created, main = {}, nil
+
+	for _, spec in ipairs(syncSpecs) do
+		local cf = handle.CFrame * spec.offset
+		local part = sync("CreatePart", "Normal", cf, workspace)
+
+		if part then
+			table.insert(created, part)
+
+			sync("SyncResize", {{Part = part, Size = spec.size, CFrame = cf}})
+			sync("SyncColor", {{Part = part, Color = spec.color, UnionColoring = false}})
+			sync("SyncMaterial", {{
+				Part = part, Material = spec.material,
+				Transparency = spec.transparency,
+				Reflectance = spec.reflectance
+			}})
+			sync("SyncCollision", {{Part = part, CanCollide = false}})
+
+			if spec.meshId ~= "" then
+				sync("CreateMeshes", {{Part = part}})
+				sync("SyncMesh", {{
+					Part = part,
+					MeshType = Enum.MeshType.FileMesh,
+					MeshId = spec.meshId,
+					TextureId = spec.textureId,
+					Scale = spec.scale
+				}})
+			end
+
+			if spec.isHandle then main = part end
+		end
+	end
+
+	if not main then
+		syncedParts = created
+		removeSynced()
+		return
+	end
+
+	local others = {}
+	for _, p in ipairs(created) do
+		if p ~= main then table.insert(others, p) end
+	end
+
+	sync("CreateWelds", others, main)   -- gun parts -> synced handle
+	sync("CreateWelds", {main}, hand)   -- synced handle -> your hand
+
+	for _, p in ipairs(created) do
+		sync("SyncAnchor", {{Part = p, Anchored = false}})
+	end
+
+	syncedParts = created
+	setLocalVisible(false) -- you see the server copy instead of the local one
+end
+
+--============================================================
+-- GUN STATE
+--============================================================
 
 local MAX_AMMO = 30
 local COOLDOWN = 0.047
@@ -4034,6 +4174,7 @@ gun.Equipped:Connect(function()
 
 	loadAnimations()
 	showCrosshair()
+	task.spawn(createSynced)
 
 	UIS.MouseIconEnabled = false
 
@@ -4072,6 +4213,8 @@ gun.Unequipped:Connect(function()
 
 	hideCrosshair()
 	hideMag(false)
+	task.spawn(removeSynced)
+	setLocalVisible(true)
 	stopAnimations()
 
 	UIS.MouseIconEnabled = true
