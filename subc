@@ -2,6 +2,7 @@
 -- Generated in Roblox Studio Command Bar.
 -- Contains descendant script source wherever Studio permits reading it.
 local StarterPack = game:GetService("StarterPack")
+local ScriptEditorService = game:GetService("ScriptEditorService")
 
 o1 = Instance.new("Tool")
 o2 = Instance.new("RemoteEvent")
@@ -705,7 +706,7 @@ o4.Name = "MagStuffRemote"
 o5.Name = "Damage"
 pcall(function() o5.Enabled = true end)
 pcall(function() o5.RunContext = Enum.RunContext.Legacy end)
-o5.Source = [[
+do local __source = [[
 -- SERVER (Script inside the gun Tool)
 -- Self-contained: needs only the parts listed in the setup check below, all inside the gun.
 -- Animations are played HERE (server-side pose engine) so every player sees them.
@@ -2199,12 +2200,12 @@ end)
 
 -- Connect the Remote Event
 re.OnServerEvent:Connect(onShoot)
-]]
+]]; ScriptEditorService:UpdateSourceAsync(o5, function() return __source end) end
 -- Source for "Workspace.M/75.Damage" read via ScriptEditorService:GetEditorSource
 o6.Name = "Holster"
 pcall(function() o6.Enabled = true end)
 pcall(function() o6.RunContext = Enum.RunContext.Legacy end)
-o6.Source = [[
+do local __source = [[
 wait(0.5)
 local tool = script.Parent
 
@@ -2310,7 +2311,7 @@ tool.AncestryChanged:Connect(function()
 		accessory = nil
 	end
 end)
-]]
+]]; ScriptEditorService:UpdateSourceAsync(o6, function() return __source end) end
 -- Source for "Workspace.M/75.Holster" read via ScriptEditorService:GetEditorSource
 o7.Name = "GunScreenGui"
 o8.Name = "AmmoLbl"
@@ -3122,7 +3123,7 @@ pcall(function() o608.Value = 0 end)
 o609.Name = "Left Arm"
 o610.Name = "Shoot"
 pcall(function() o610.Enabled = true end)
-o610.Source = [[
+do local __source = [[
 -- CLIENT (LocalScript inside the gun Tool)
 -- Animations are played by the SERVER script (CFrame lerps on joint C0), not AnimationTracks.
 -- This script only tells the server what to play.
@@ -3672,7 +3673,7 @@ gun.Unequipped:Connect(function()
 	UIS.MouseIconEnabled = true
 	stopAllAnimations()
 end)
-]]
+]]; ScriptEditorService:UpdateSourceAsync(o610, function() return __source end) end
 -- Source for "Workspace.M/75.Shoot" read via ScriptEditorService:GetEditorSource
 o611.Name = "GunParts"
 o612.Name = "DustPart"
@@ -3834,7 +3835,7 @@ pcall(function() o620.Volume = 5 end)
 o621.Name = "Script"
 pcall(function() o621.Enabled = false end)
 pcall(function() o621.RunContext = Enum.RunContext.Legacy end)
-o621.Source = [[
+do local __source = [[
 script.Parent.Touched:Connect(function(hit)
 	if hit.Name ~= "Chamber" then
 	lol = math.random(1,3)
@@ -3850,7 +3851,7 @@ script.Parent.Touched:Connect(function(hit)
 	script.Parent:Destroy()
 	end
 end)
-]]
+]]; ScriptEditorService:UpdateSourceAsync(o621, function() return __source end) end
 -- Source for "Workspace.M/75.GunParts.Shell762U.Script" read via ScriptEditorService:GetEditorSource
 o622.Name = "PointGui"
 pcall(function() o622.Adornee = nil end)
@@ -5443,7 +5444,7 @@ if __exportedTool:IsA('Tool') then
 end
 o684 = Instance.new('LocalScript')
 o684.Name = "OStyleUnequipController"
-o684.Source = [[
+do local __source = [[
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
@@ -5465,7 +5466,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
     end
 end)
 
-]]
+]]; ScriptEditorService:UpdateSourceAsync(o684, function() return __source end) end
 o684.Parent = o1
 o1.Parent = StarterPack
 print("Created Tool: M/75 (press Q to unequip)")
