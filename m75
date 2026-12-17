@@ -1581,6 +1581,7 @@ pcall(function() o616["Transparency"] = 0 end)
 pcall(function() o616["ZIndex"] = 1 end)
 o617.Name = "Shell762U"
 pcall(function() o617["Anchored"] = false end)
+pcall(function() o617["Transparency"] = 1 end)
 pcall(function() o617["CFrame"] = CFrame.new(222.93989562988281,0.97169768810272217,-79.393325805664062,2.2944875581742963e-06,-1,-2.2737367544323206e-13,-1.9904600776499137e-06,6.88360432832269e-06,1,-1,1.4772254600114998e-14,0) end)
 pcall(function() o617["CanCollide"] = true end)
 pcall(function() o617["CanQuery"] = true end)
