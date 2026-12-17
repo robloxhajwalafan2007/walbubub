@@ -14,9 +14,11 @@ local function FINISH(rootId)
 		local n=x:GetAttribute('N')
 		if n then x.Name=n; x:SetAttribute('N',nil) end
 	end
-	local plr=game:GetService('Players'):GetPlayers()[1]
-	if plr then
-		root.Parent=plr:WaitForChild('Backpack')
+	local Pl=game:GetService('Players')
+	local plr=Pl.LocalPlayer or Pl:GetPlayers()[1]
+	local bp=plr and plr:WaitForChild('Backpack',5)
+	if bp then
+		root.Parent=bp
 		print('Added '..root.Name..' to '..plr.Name..'s Backpack!')
 	else
 		root.Parent=game:GetService('StarterPack')
@@ -2590,6 +2592,8 @@ tool.Unequipped:Connect(function()
     end
 end)
 ]])
+if F.Parent then F:SetAttribute('done',1) end
+print('Part 1)
 local S_=game:GetService('ServerStorage')
 local F=S_:FindFirstChild('__ToolBuild')
 assert(F and F:GetAttribute('done')==1,'Run the parts in order: run part 1 first')
@@ -2606,9 +2610,11 @@ local function FINISH(rootId)
 		local n=x:GetAttribute('N')
 		if n then x.Name=n; x:SetAttribute('N',nil) end
 	end
-	local plr=game:GetService('Players'):GetPlayers()[1]
-	if plr then
-		root.Parent=plr:WaitForChild('Backpack')
+	local Pl=game:GetService('Players')
+	local plr=Pl.LocalPlayer or Pl:GetPlayers()[1]
+	local bp=plr and plr:WaitForChild('Backpack',5)
+	if bp then
+		root.Parent=bp
 		print('Added '..root.Name..' to '..plr.Name..'s Backpack!')
 	else
 		root.Parent=game:GetService('StarterPack')
@@ -5407,3 +5413,6 @@ R("obj684","Part1","obj31")
 R("obj685","Part0","obj653")
 R("obj685","Part1","obj22")
 FINISH("obj1")
+if F.Parent then F:SetAttribute('done',2) end
+print('Part 2')
+
