@@ -1,4 +1,5 @@
 -- O-STYLE TOOL EXPORT: M/75
+-- Generated for Roblox Studio Command Bar in your own experience.
 local StarterPack = game:GetService('StarterPack')
 
 o1 = Instance.new("Tool")
@@ -3756,9 +3757,8 @@ pcall(function() o617["PlayOnRemove"] = false end)
 pcall(function() o617["RollOffMaxDistance"] = 8 end)
 pcall(function() o617["RollOffMinDistance"] = 1 end)
 pcall(function() o617["RollOffMode"] = Enum.RollOffMode.Inverse end)
-pcall(function() o617["SoundId"] = "rbxassetid://248866453" end)
-pcall(function() o617["TimePosition"] = 0 end)
-pcall(funct9281769,0.19215686619281769,0.19215686619281769) end)
+pcall(function() o617["SoundId"] = "rbxassetid://2488664fault" end)
+pcall(function() o677["Color"] = Color3.new(0.19215686619281769,0.19215686619281769,0.19215686619281769) end)
 pcall(function() o677["DoubleSided"] = true end)
 pcall(function() o677["Massless"] = false end)
 pcall(function() o677["Material"] = Enum.Material.SmoothPlastic end)
@@ -4599,7 +4599,6 @@ o679.Parent = o669
 o680.Parent = o669
 o681.Parent = o669
 o682.Parent = o669
-
 local __tool = o1
 __tool.CanBeDropped = false
 local __handle = __tool:FindFirstChild('Handle')
@@ -4615,9 +4614,7 @@ end
 if __handle and __handle:IsA('BasePart') then
     __handle.Anchored = false
     local __connected = {[__handle] = true}
-    for _, __part in ipairs(__handle:GetConnectedParts(true)) do
-        __connected[__part] = true
-    end
+    for _, __part in ipairs(__handle:GetConnectedParts(true)) do __connected[__part] = true end
     for _, __part in ipairs(__allParts) do
         if __part ~= __handle and not __connected[__part] then
             local __weld = Instance.new('WeldConstraint')
@@ -4625,6 +4622,7 @@ if __handle and __handle:IsA('BasePart') then
             __weld.Part0 = __handle
             __weld.Part1 = __part
             __weld.Parent = __handle
+            __connected[__part] = true
         end
     end
 else
@@ -4633,24 +4631,64 @@ end
 local __guard = Instance.new('LocalScript')
 __guard.Name = 'OStyleUnequipGuard'
 __guard.Source = [[
-local Players = game:GetService("Players")
+local Players = game:GetService('Players')
 local player = Players.LocalPlayer
 local tool = script.Parent
-
 tool.CanBeDropped = false
-
 tool.Unequipped:Connect(function()
     task.defer(function()
-        local backpack = player:FindFirstChildOfClass("Backpack")
-            or player:WaitForChild("Backpack")
-
+        local backpack = player:FindFirstChildOfClass('Backpack') or player:WaitForChild('Backpack')
         if tool.Parent and tool.Parent ~= backpack then
             tool.Parent = backpack
         end
     end)
 end)
-
 ]]
 __guard.Parent = __tool
+o683 = Instance.new('LocalScript')
+o683.Name = 'OStyleZEquipController'
+o683.Source = [[
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local tool = script.Parent
+local busy = false
+
+local function toggleEquip()
+    if busy then return end
+    busy = true
+
+    local character = player.Character
+    local backpack = player:FindFirstChildOfClass("Backpack")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+    if humanoid and backpack then
+        if tool.Parent == character then
+            humanoid:UnequipTools()
+        elseif tool.Parent == backpack then
+            humanoid:EquipTool(tool)
+        end
+    end
+
+    task.delay(0.2, function()
+        busy = false
+    end)
+end
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode ~= Enum.KeyCode.Z then return end
+
+    local character = player.Character
+    local backpack = player:FindFirstChildOfClass("Backpack")
+
+    if tool.Parent == backpack or tool.Parent == character then
+        toggleEquip()
+    end
+end)
+
+]]
+o683.Parent = __tool
 __tool.Parent = StarterPack
-print('Created Tool: ' .. __tool.Name)
+print('Created Tool in StarterPack: ' .. __tool.Name)
