@@ -1,34 +1,26 @@
--- Auto-generated LocalScript from Tool: M/75
-local Players = game:GetService("Players")
+-- Auto-generated from Tool: M/75
+-- Run this in the Studio command bar (setting Script.Source / MeshId needs plugin permissions).
 local CollectionService = game:GetService("CollectionService")
-local player = Players.LocalPlayer
-local TOOL_NAME = "M/75"
-
-local function createTool()
 local I = {}
-local function S(inst, prop, value)
-	local ok, err = pcall(function() inst[prop] = value end)
-	if not ok then warn(('Could not set %s.%s: %s'):format(inst.Name, prop, tostring(err))) end
-end
 I[1] = Instance.new("Tool")
-S(I[1], "Name", "M/75")
-S(I[1], "CanBeDropped", false)
-S(I[1], "GripForward", Vector3.new(-0.9850662947, 4.604225978e-07, 0.1721757203))
-S(I[1], "GripPos", Vector3.new(-0.386913538, 0.3976508379, 0.1468198299))
-S(I[1], "GripRight", Vector3.new(0.001361738658, 0.9999687672, 0.00778822042))
-S(I[1], "GripUp", Vector3.new(0.1721703261, -0.007906370796, 0.9850354791))
+I[1].Name = "M/75"
+I[1].CanBeDropped = false
+I[1].GripForward = Vector3.new(-0.9850662947, 4.604225978e-07, 0.1721757203)
+I[1].GripPos = Vector3.new(-0.386913538, 0.3976508379, 0.1468198299)
+I[1].GripRight = Vector3.new(0.001361738658, 0.9999687672, 0.00778822042)
+I[1].GripUp = Vector3.new(0.1721703261, -0.007906370796, 0.9850354791)
 I[2] = Instance.new("RemoteEvent")
-S(I[2], "Name", "RemoteEvent")
+I[2].Name = "RemoteEvent"
 I[2].Parent = I[1]
 I[3] = Instance.new("RemoteEvent")
-S(I[3], "Name", "AnimRelay")
+I[3].Name = "AnimRelay"
 I[3].Parent = I[1]
 I[4] = Instance.new("RemoteEvent")
-S(I[4], "Name", "MagStuffRemote")
+I[4].Name = "MagStuffRemote"
 I[4].Parent = I[1]
 I[5] = Instance.new("Script")
-S(I[5], "Name", "Damage")
-S(I[5], "Source", [[
+I[5].Name = "Damage"
+I[5].Source = [[
 -- SERVER (Script inside the gun Tool)
 -- Self-contained: needs only the parts listed in the setup check below, all inside the gun.
 -- Animations are played HERE (server-side pose engine) so every player sees them.
@@ -1521,1820 +1513,1820 @@ game.Players.PlayerRemoving:Connect(function(player)
 end)
 
 -- Connect the Remote Event
-re.OnServerEvent:Connect(onShoot)]])
+re.OnServerEvent:Connect(onShoot)]]
 I[5].Parent = I[1]
 I[6] = Instance.new("ScreenGui")
-S(I[6], "Name", "GunScreenGui")
+I[6].Name = "GunScreenGui"
 I[6].Parent = I[1]
 I[7] = Instance.new("TextLabel")
-S(I[7], "Name", "AmmoLbl")
+I[7].Name = "AmmoLbl"
 I[7].Parent = I[6]
 I[8] = Instance.new("Folder")
-S(I[8], "Name", "Animations")
+I[8].Name = "Animations"
 I[8].Parent = I[1]
 I[9] = Instance.new("KeyframeSequence")
-S(I[9], "Name", "Reload")
+I[9].Name = "Reload"
 I[9].Parent = I[8]
 I[10] = Instance.new("Keyframe")
-S(I[10], "Name", "Keyframe")
+I[10].Name = "Keyframe"
 I[10].Parent = I[9]
 I[11] = Instance.new("Pose")
-S(I[11], "Name", "HumanoidRootPart")
+I[11].Name = "HumanoidRootPart"
 I[11].Parent = I[10]
 I[12] = Instance.new("IntValue")
-S(I[12], "Name", "Null")
+I[12].Name = "Null"
 I[12].Parent = I[11]
 I[13] = Instance.new("Pose")
-S(I[13], "Name", "Torso")
+I[13].Name = "Torso"
 I[13].Parent = I[11]
 I[14] = Instance.new("IntValue")
-S(I[14], "Name", "Null")
+I[14].Name = "Null"
 I[14].Parent = I[13]
 I[15] = Instance.new("Pose")
-S(I[15], "Name", "Right Arm")
+I[15].Name = "Right Arm"
 I[15].Parent = I[13]
 I[16] = Instance.new("Pose")
-S(I[16], "Name", "Handle")
+I[16].Name = "Handle"
 I[16].Parent = I[15]
 I[17] = Instance.new("Pose")
-S(I[17], "Name", "Mag")
+I[17].Name = "Mag"
 I[17].Parent = I[16]
 I[18] = Instance.new("IntValue")
-S(I[18], "Name", "Null")
+I[18].Name = "Null"
 I[18].Parent = I[16]
 I[19] = Instance.new("Pose")
-S(I[19], "Name", "Left Arm")
+I[19].Name = "Left Arm"
 I[19].Parent = I[13]
 I[20] = Instance.new("Keyframe")
-S(I[20], "Name", "Keyframe")
+I[20].Name = "Keyframe"
 I[20].Parent = I[9]
 I[21] = Instance.new("Pose")
-S(I[21], "Name", "HumanoidRootPart")
+I[21].Name = "HumanoidRootPart"
 I[21].Parent = I[20]
 I[22] = Instance.new("IntValue")
-S(I[22], "Name", "Null")
+I[22].Name = "Null"
 I[22].Parent = I[21]
 I[23] = Instance.new("Pose")
-S(I[23], "Name", "Torso")
+I[23].Name = "Torso"
 I[23].Parent = I[21]
 I[24] = Instance.new("IntValue")
-S(I[24], "Name", "Null")
+I[24].Name = "Null"
 I[24].Parent = I[23]
 I[25] = Instance.new("Pose")
-S(I[25], "Name", "Left Arm")
+I[25].Name = "Left Arm"
 I[25].Parent = I[23]
 I[26] = Instance.new("Pose")
-S(I[26], "Name", "Right Arm")
+I[26].Name = "Right Arm"
 I[26].Parent = I[23]
 I[27] = Instance.new("Pose")
-S(I[27], "Name", "Handle")
+I[27].Name = "Handle"
 I[27].Parent = I[26]
 I[28] = Instance.new("Pose")
-S(I[28], "Name", "Mag")
+I[28].Name = "Mag"
 I[28].Parent = I[27]
 I[29] = Instance.new("IntValue")
-S(I[29], "Name", "Null")
+I[29].Name = "Null"
 I[29].Parent = I[27]
 I[30] = Instance.new("Keyframe")
-S(I[30], "Name", "Keyframe")
+I[30].Name = "Keyframe"
 I[30].Parent = I[9]
 I[31] = Instance.new("Pose")
-S(I[31], "Name", "HumanoidRootPart")
+I[31].Name = "HumanoidRootPart"
 I[31].Parent = I[30]
 I[32] = Instance.new("IntValue")
-S(I[32], "Name", "Null")
+I[32].Name = "Null"
 I[32].Parent = I[31]
 I[33] = Instance.new("Pose")
-S(I[33], "Name", "Torso")
+I[33].Name = "Torso"
 I[33].Parent = I[31]
 I[34] = Instance.new("IntValue")
-S(I[34], "Name", "Null")
+I[34].Name = "Null"
 I[34].Parent = I[33]
 I[35] = Instance.new("Pose")
-S(I[35], "Name", "Right Arm")
+I[35].Name = "Right Arm"
 I[35].Parent = I[33]
 I[36] = Instance.new("IntValue")
-S(I[36], "Name", "Null")
+I[36].Name = "Null"
 I[36].Parent = I[35]
 I[37] = Instance.new("Pose")
-S(I[37], "Name", "Handle")
+I[37].Name = "Handle"
 I[37].Parent = I[35]
 I[38] = Instance.new("IntValue")
-S(I[38], "Name", "Null")
+I[38].Name = "Null"
 I[38].Parent = I[37]
 I[39] = Instance.new("Pose")
-S(I[39], "Name", "Mag")
+I[39].Name = "Mag"
 I[39].Parent = I[37]
 I[40] = Instance.new("Pose")
-S(I[40], "Name", "Left Arm")
+I[40].Name = "Left Arm"
 I[40].Parent = I[33]
 I[41] = Instance.new("Keyframe")
-S(I[41], "Name", "Keyframe")
+I[41].Name = "Keyframe"
 I[41].Parent = I[9]
 I[42] = Instance.new("Pose")
-S(I[42], "Name", "HumanoidRootPart")
+I[42].Name = "HumanoidRootPart"
 I[42].Parent = I[41]
 I[43] = Instance.new("IntValue")
-S(I[43], "Name", "Null")
+I[43].Name = "Null"
 I[43].Parent = I[42]
 I[44] = Instance.new("Pose")
-S(I[44], "Name", "Torso")
+I[44].Name = "Torso"
 I[44].Parent = I[42]
 I[45] = Instance.new("IntValue")
-S(I[45], "Name", "Null")
+I[45].Name = "Null"
 I[45].Parent = I[44]
 I[46] = Instance.new("Pose")
-S(I[46], "Name", "Left Arm")
+I[46].Name = "Left Arm"
 I[46].Parent = I[44]
 I[47] = Instance.new("Pose")
-S(I[47], "Name", "Right Arm")
+I[47].Name = "Right Arm"
 I[47].Parent = I[44]
 I[48] = Instance.new("IntValue")
-S(I[48], "Name", "Null")
+I[48].Name = "Null"
 I[48].Parent = I[47]
 I[49] = Instance.new("Pose")
-S(I[49], "Name", "Handle")
+I[49].Name = "Handle"
 I[49].Parent = I[47]
 I[50] = Instance.new("IntValue")
-S(I[50], "Name", "Null")
+I[50].Name = "Null"
 I[50].Parent = I[49]
 I[51] = Instance.new("Pose")
-S(I[51], "Name", "Mag")
+I[51].Name = "Mag"
 I[51].Parent = I[49]
 I[52] = Instance.new("Keyframe")
-S(I[52], "Name", "Keyframe")
+I[52].Name = "Keyframe"
 I[52].Parent = I[9]
 I[53] = Instance.new("Pose")
-S(I[53], "Name", "HumanoidRootPart")
+I[53].Name = "HumanoidRootPart"
 I[53].Parent = I[52]
 I[54] = Instance.new("Pose")
-S(I[54], "Name", "Torso")
+I[54].Name = "Torso"
 I[54].Parent = I[53]
 I[55] = Instance.new("IntValue")
-S(I[55], "Name", "Null")
+I[55].Name = "Null"
 I[55].Parent = I[54]
 I[56] = Instance.new("Pose")
-S(I[56], "Name", "Right Arm")
+I[56].Name = "Right Arm"
 I[56].Parent = I[54]
 I[57] = Instance.new("Pose")
-S(I[57], "Name", "Left Arm")
+I[57].Name = "Left Arm"
 I[57].Parent = I[54]
 I[58] = Instance.new("IntValue")
-S(I[58], "Name", "Null")
+I[58].Name = "Null"
 I[58].Parent = I[53]
 I[59] = Instance.new("Keyframe")
-S(I[59], "Name", "Keyframe")
+I[59].Name = "Keyframe"
 I[59].Parent = I[9]
 I[60] = Instance.new("Pose")
-S(I[60], "Name", "HumanoidRootPart")
+I[60].Name = "HumanoidRootPart"
 I[60].Parent = I[59]
 I[61] = Instance.new("IntValue")
-S(I[61], "Name", "Null")
+I[61].Name = "Null"
 I[61].Parent = I[60]
 I[62] = Instance.new("Pose")
-S(I[62], "Name", "Torso")
+I[62].Name = "Torso"
 I[62].Parent = I[60]
 I[63] = Instance.new("IntValue")
-S(I[63], "Name", "Null")
+I[63].Name = "Null"
 I[63].Parent = I[62]
 I[64] = Instance.new("Pose")
-S(I[64], "Name", "Left Arm")
+I[64].Name = "Left Arm"
 I[64].Parent = I[62]
 I[65] = Instance.new("Pose")
-S(I[65], "Name", "Right Arm")
+I[65].Name = "Right Arm"
 I[65].Parent = I[62]
 I[66] = Instance.new("IntValue")
-S(I[66], "Name", "Null")
+I[66].Name = "Null"
 I[66].Parent = I[65]
 I[67] = Instance.new("Pose")
-S(I[67], "Name", "Handle")
+I[67].Name = "Handle"
 I[67].Parent = I[65]
 I[68] = Instance.new("IntValue")
-S(I[68], "Name", "Null")
+I[68].Name = "Null"
 I[68].Parent = I[67]
 I[69] = Instance.new("Pose")
-S(I[69], "Name", "Mag")
+I[69].Name = "Mag"
 I[69].Parent = I[67]
 I[70] = Instance.new("Keyframe")
-S(I[70], "Name", "Keyframe")
+I[70].Name = "Keyframe"
 I[70].Parent = I[9]
 I[71] = Instance.new("Pose")
-S(I[71], "Name", "HumanoidRootPart")
+I[71].Name = "HumanoidRootPart"
 I[71].Parent = I[70]
 I[72] = Instance.new("Pose")
-S(I[72], "Name", "Torso")
+I[72].Name = "Torso"
 I[72].Parent = I[71]
 I[73] = Instance.new("Pose")
-S(I[73], "Name", "Right Arm")
+I[73].Name = "Right Arm"
 I[73].Parent = I[72]
 I[74] = Instance.new("Pose")
-S(I[74], "Name", "Handle")
+I[74].Name = "Handle"
 I[74].Parent = I[73]
 I[75] = Instance.new("Pose")
-S(I[75], "Name", "Mag")
+I[75].Name = "Mag"
 I[75].Parent = I[74]
 I[76] = Instance.new("IntValue")
-S(I[76], "Name", "Null")
+I[76].Name = "Null"
 I[76].Parent = I[74]
 I[77] = Instance.new("IntValue")
-S(I[77], "Name", "Null")
+I[77].Name = "Null"
 I[77].Parent = I[73]
 I[78] = Instance.new("Pose")
-S(I[78], "Name", "Left Arm")
+I[78].Name = "Left Arm"
 I[78].Parent = I[72]
 I[79] = Instance.new("IntValue")
-S(I[79], "Name", "Null")
+I[79].Name = "Null"
 I[79].Parent = I[72]
 I[80] = Instance.new("IntValue")
-S(I[80], "Name", "Null")
+I[80].Name = "Null"
 I[80].Parent = I[71]
 I[81] = Instance.new("Keyframe")
-S(I[81], "Name", "Keyframe")
+I[81].Name = "Keyframe"
 I[81].Parent = I[9]
 I[82] = Instance.new("Pose")
-S(I[82], "Name", "HumanoidRootPart")
+I[82].Name = "HumanoidRootPart"
 I[82].Parent = I[81]
 I[83] = Instance.new("Pose")
-S(I[83], "Name", "Torso")
+I[83].Name = "Torso"
 I[83].Parent = I[82]
 I[84] = Instance.new("Pose")
-S(I[84], "Name", "Right Arm")
+I[84].Name = "Right Arm"
 I[84].Parent = I[83]
 I[85] = Instance.new("Pose")
-S(I[85], "Name", "Handle")
+I[85].Name = "Handle"
 I[85].Parent = I[84]
 I[86] = Instance.new("Pose")
-S(I[86], "Name", "Mag")
+I[86].Name = "Mag"
 I[86].Parent = I[85]
 I[87] = Instance.new("IntValue")
-S(I[87], "Name", "Null")
+I[87].Name = "Null"
 I[87].Parent = I[85]
 I[88] = Instance.new("IntValue")
-S(I[88], "Name", "Null")
+I[88].Name = "Null"
 I[88].Parent = I[84]
 I[89] = Instance.new("Pose")
-S(I[89], "Name", "Left Arm")
+I[89].Name = "Left Arm"
 I[89].Parent = I[83]
 I[90] = Instance.new("IntValue")
-S(I[90], "Name", "Null")
+I[90].Name = "Null"
 I[90].Parent = I[83]
 I[91] = Instance.new("IntValue")
-S(I[91], "Name", "Null")
+I[91].Name = "Null"
 I[91].Parent = I[82]
 I[92] = Instance.new("Keyframe")
-S(I[92], "Name", "Keyframe")
+I[92].Name = "Keyframe"
 I[92].Parent = I[9]
 I[93] = Instance.new("Pose")
-S(I[93], "Name", "HumanoidRootPart")
+I[93].Name = "HumanoidRootPart"
 I[93].Parent = I[92]
 I[94] = Instance.new("Pose")
-S(I[94], "Name", "Torso")
+I[94].Name = "Torso"
 I[94].Parent = I[93]
 I[95] = Instance.new("Pose")
-S(I[95], "Name", "Left Arm")
+I[95].Name = "Left Arm"
 I[95].Parent = I[94]
 I[96] = Instance.new("Pose")
-S(I[96], "Name", "Right Arm")
+I[96].Name = "Right Arm"
 I[96].Parent = I[94]
 I[97] = Instance.new("Pose")
-S(I[97], "Name", "Handle")
+I[97].Name = "Handle"
 I[97].Parent = I[96]
 I[98] = Instance.new("Pose")
-S(I[98], "Name", "Mag")
+I[98].Name = "Mag"
 I[98].Parent = I[97]
 I[99] = Instance.new("IntValue")
-S(I[99], "Name", "Null")
+I[99].Name = "Null"
 I[99].Parent = I[97]
 I[100] = Instance.new("IntValue")
-S(I[100], "Name", "Null")
+I[100].Name = "Null"
 I[100].Parent = I[94]
 I[101] = Instance.new("IntValue")
-S(I[101], "Name", "Null")
+I[101].Name = "Null"
 I[101].Parent = I[93]
 I[102] = Instance.new("Keyframe")
-S(I[102], "Name", "Keyframe")
+I[102].Name = "Keyframe"
 I[102].Parent = I[9]
 I[103] = Instance.new("Pose")
-S(I[103], "Name", "HumanoidRootPart")
+I[103].Name = "HumanoidRootPart"
 I[103].Parent = I[102]
 I[104] = Instance.new("Pose")
-S(I[104], "Name", "Torso")
+I[104].Name = "Torso"
 I[104].Parent = I[103]
 I[105] = Instance.new("Pose")
-S(I[105], "Name", "Right Arm")
+I[105].Name = "Right Arm"
 I[105].Parent = I[104]
 I[106] = Instance.new("IntValue")
-S(I[106], "Name", "Null")
+I[106].Name = "Null"
 I[106].Parent = I[104]
 I[107] = Instance.new("IntValue")
-S(I[107], "Name", "Null")
+I[107].Name = "Null"
 I[107].Parent = I[103]
 I[108] = Instance.new("Keyframe")
-S(I[108], "Name", "Keyframe")
+I[108].Name = "Keyframe"
 I[108].Parent = I[9]
 I[109] = Instance.new("Pose")
-S(I[109], "Name", "HumanoidRootPart")
+I[109].Name = "HumanoidRootPart"
 I[109].Parent = I[108]
 I[110] = Instance.new("IntValue")
-S(I[110], "Name", "Null")
+I[110].Name = "Null"
 I[110].Parent = I[109]
 I[111] = Instance.new("Pose")
-S(I[111], "Name", "Torso")
+I[111].Name = "Torso"
 I[111].Parent = I[109]
 I[112] = Instance.new("Pose")
-S(I[112], "Name", "Left Arm")
+I[112].Name = "Left Arm"
 I[112].Parent = I[111]
 I[113] = Instance.new("IntValue")
-S(I[113], "Name", "Null")
+I[113].Name = "Null"
 I[113].Parent = I[111]
 I[114] = Instance.new("Pose")
-S(I[114], "Name", "Right Arm")
+I[114].Name = "Right Arm"
 I[114].Parent = I[111]
 I[115] = Instance.new("Pose")
-S(I[115], "Name", "Handle")
+I[115].Name = "Handle"
 I[115].Parent = I[114]
 I[116] = Instance.new("Pose")
-S(I[116], "Name", "Mag")
+I[116].Name = "Mag"
 I[116].Parent = I[115]
 I[117] = Instance.new("IntValue")
-S(I[117], "Name", "Null")
+I[117].Name = "Null"
 I[117].Parent = I[115]
 I[118] = Instance.new("Keyframe")
-S(I[118], "Name", "Keyframe")
+I[118].Name = "Keyframe"
 I[118].Parent = I[9]
 I[119] = Instance.new("Pose")
-S(I[119], "Name", "HumanoidRootPart")
+I[119].Name = "HumanoidRootPart"
 I[119].Parent = I[118]
 I[120] = Instance.new("IntValue")
-S(I[120], "Name", "Null")
+I[120].Name = "Null"
 I[120].Parent = I[119]
 I[121] = Instance.new("Pose")
-S(I[121], "Name", "Torso")
+I[121].Name = "Torso"
 I[121].Parent = I[119]
 I[122] = Instance.new("IntValue")
-S(I[122], "Name", "Null")
+I[122].Name = "Null"
 I[122].Parent = I[121]
 I[123] = Instance.new("Pose")
-S(I[123], "Name", "Left Arm")
+I[123].Name = "Left Arm"
 I[123].Parent = I[121]
 I[124] = Instance.new("Pose")
-S(I[124], "Name", "Right Arm")
+I[124].Name = "Right Arm"
 I[124].Parent = I[121]
 I[125] = Instance.new("IntValue")
-S(I[125], "Name", "Null")
+I[125].Name = "Null"
 I[125].Parent = I[124]
 I[126] = Instance.new("Pose")
-S(I[126], "Name", "Handle")
+I[126].Name = "Handle"
 I[126].Parent = I[124]
 I[127] = Instance.new("Pose")
-S(I[127], "Name", "Mag")
+I[127].Name = "Mag"
 I[127].Parent = I[126]
 I[128] = Instance.new("IntValue")
-S(I[128], "Name", "Null")
+I[128].Name = "Null"
 I[128].Parent = I[126]
 I[129] = Instance.new("KeyframeSequence")
-S(I[129], "Name", "Sprint")
+I[129].Name = "Sprint"
 I[129].Parent = I[8]
 I[130] = Instance.new("Keyframe")
-S(I[130], "Name", "Keyframe")
+I[130].Name = "Keyframe"
 I[130].Parent = I[129]
 I[131] = Instance.new("Pose")
-S(I[131], "Name", "HumanoidRootPart")
+I[131].Name = "HumanoidRootPart"
 I[131].Parent = I[130]
 I[132] = Instance.new("Pose")
-S(I[132], "Name", "Torso")
+I[132].Name = "Torso"
 I[132].Parent = I[131]
 I[133] = Instance.new("IntValue")
-S(I[133], "Name", "Null")
+I[133].Name = "Null"
 I[133].Parent = I[132]
 I[134] = Instance.new("Pose")
-S(I[134], "Name", "Right Arm")
+I[134].Name = "Right Arm"
 I[134].Parent = I[132]
 I[135] = Instance.new("Pose")
-S(I[135], "Name", "Left Arm")
+I[135].Name = "Left Arm"
 I[135].Parent = I[132]
 I[136] = Instance.new("IntValue")
-S(I[136], "Name", "Null")
+I[136].Name = "Null"
 I[136].Parent = I[131]
 I[137] = Instance.new("KeyframeSequence")
-S(I[137], "Name", "Kickback3")
+I[137].Name = "Kickback3"
 I[137].Parent = I[8]
 I[138] = Instance.new("Keyframe")
-S(I[138], "Name", "Keyframe")
+I[138].Name = "Keyframe"
 I[138].Parent = I[137]
 I[139] = Instance.new("Pose")
-S(I[139], "Name", "HumanoidRootPart")
+I[139].Name = "HumanoidRootPart"
 I[139].Parent = I[138]
 I[140] = Instance.new("IntValue")
-S(I[140], "Name", "Null")
+I[140].Name = "Null"
 I[140].Parent = I[139]
 I[141] = Instance.new("Pose")
-S(I[141], "Name", "Torso")
+I[141].Name = "Torso"
 I[141].Parent = I[139]
 I[142] = Instance.new("IntValue")
-S(I[142], "Name", "Null")
+I[142].Name = "Null"
 I[142].Parent = I[141]
 I[143] = Instance.new("Pose")
-S(I[143], "Name", "Right Arm")
+I[143].Name = "Right Arm"
 I[143].Parent = I[141]
 I[144] = Instance.new("Pose")
-S(I[144], "Name", "Left Arm")
+I[144].Name = "Left Arm"
 I[144].Parent = I[141]
 I[145] = Instance.new("Keyframe")
-S(I[145], "Name", "Keyframe")
+I[145].Name = "Keyframe"
 I[145].Parent = I[137]
 I[146] = Instance.new("Pose")
-S(I[146], "Name", "HumanoidRootPart")
+I[146].Name = "HumanoidRootPart"
 I[146].Parent = I[145]
 I[147] = Instance.new("Pose")
-S(I[147], "Name", "Torso")
+I[147].Name = "Torso"
 I[147].Parent = I[146]
 I[148] = Instance.new("Pose")
-S(I[148], "Name", "Right Arm")
+I[148].Name = "Right Arm"
 I[148].Parent = I[147]
 I[149] = Instance.new("Pose")
-S(I[149], "Name", "Handle")
+I[149].Name = "Handle"
 I[149].Parent = I[148]
 I[150] = Instance.new("IntValue")
-S(I[150], "Name", "Null")
+I[150].Name = "Null"
 I[150].Parent = I[149]
 I[151] = Instance.new("Pose")
-S(I[151], "Name", "Bolt")
+I[151].Name = "Bolt"
 I[151].Parent = I[149]
 I[152] = Instance.new("IntValue")
-S(I[152], "Name", "Null")
+I[152].Name = "Null"
 I[152].Parent = I[147]
 I[153] = Instance.new("Pose")
-S(I[153], "Name", "Left Arm")
+I[153].Name = "Left Arm"
 I[153].Parent = I[147]
 I[154] = Instance.new("IntValue")
-S(I[154], "Name", "Null")
+I[154].Name = "Null"
 I[154].Parent = I[146]
 I[155] = Instance.new("Keyframe")
-S(I[155], "Name", "Keyframe")
+I[155].Name = "Keyframe"
 I[155].Parent = I[137]
 I[156] = Instance.new("Pose")
-S(I[156], "Name", "HumanoidRootPart")
+I[156].Name = "HumanoidRootPart"
 I[156].Parent = I[155]
 I[157] = Instance.new("IntValue")
-S(I[157], "Name", "Null")
+I[157].Name = "Null"
 I[157].Parent = I[156]
 I[158] = Instance.new("Pose")
-S(I[158], "Name", "Torso")
+I[158].Name = "Torso"
 I[158].Parent = I[156]
 I[159] = Instance.new("IntValue")
-S(I[159], "Name", "Null")
+I[159].Name = "Null"
 I[159].Parent = I[158]
 I[160] = Instance.new("Pose")
-S(I[160], "Name", "Right Arm")
+I[160].Name = "Right Arm"
 I[160].Parent = I[158]
 I[161] = Instance.new("Pose")
-S(I[161], "Name", "Left Arm")
+I[161].Name = "Left Arm"
 I[161].Parent = I[158]
 I[162] = Instance.new("Keyframe")
-S(I[162], "Name", "Keyframe")
+I[162].Name = "Keyframe"
 I[162].Parent = I[137]
 I[163] = Instance.new("Pose")
-S(I[163], "Name", "HumanoidRootPart")
+I[163].Name = "HumanoidRootPart"
 I[163].Parent = I[162]
 I[164] = Instance.new("Pose")
-S(I[164], "Name", "Torso")
+I[164].Name = "Torso"
 I[164].Parent = I[163]
 I[165] = Instance.new("IntValue")
-S(I[165], "Name", "Null")
+I[165].Name = "Null"
 I[165].Parent = I[164]
 I[166] = Instance.new("Pose")
-S(I[166], "Name", "Left Arm")
+I[166].Name = "Left Arm"
 I[166].Parent = I[164]
 I[167] = Instance.new("Pose")
-S(I[167], "Name", "Right Arm")
+I[167].Name = "Right Arm"
 I[167].Parent = I[164]
 I[168] = Instance.new("IntValue")
-S(I[168], "Name", "Null")
+I[168].Name = "Null"
 I[168].Parent = I[163]
 I[169] = Instance.new("Keyframe")
-S(I[169], "Name", "Keyframe")
+I[169].Name = "Keyframe"
 I[169].Parent = I[137]
 I[170] = Instance.new("Pose")
-S(I[170], "Name", "HumanoidRootPart")
+I[170].Name = "HumanoidRootPart"
 I[170].Parent = I[169]
 I[171] = Instance.new("IntValue")
-S(I[171], "Name", "Null")
+I[171].Name = "Null"
 I[171].Parent = I[170]
 I[172] = Instance.new("Pose")
-S(I[172], "Name", "Torso")
+I[172].Name = "Torso"
 I[172].Parent = I[170]
 I[173] = Instance.new("IntValue")
-S(I[173], "Name", "Null")
+I[173].Name = "Null"
 I[173].Parent = I[172]
 I[174] = Instance.new("Pose")
-S(I[174], "Name", "Left Arm")
+I[174].Name = "Left Arm"
 I[174].Parent = I[172]
 I[175] = Instance.new("Pose")
-S(I[175], "Name", "Right Arm")
+I[175].Name = "Right Arm"
 I[175].Parent = I[172]
 I[176] = Instance.new("Pose")
-S(I[176], "Name", "Handle")
+I[176].Name = "Handle"
 I[176].Parent = I[175]
 I[177] = Instance.new("IntValue")
-S(I[177], "Name", "Null")
+I[177].Name = "Null"
 I[177].Parent = I[176]
 I[178] = Instance.new("Pose")
-S(I[178], "Name", "Bolt")
+I[178].Name = "Bolt"
 I[178].Parent = I[176]
 I[179] = Instance.new("KeyframeSequence")
-S(I[179], "Name", "AimShoot2")
+I[179].Name = "AimShoot2"
 I[179].Parent = I[8]
 I[180] = Instance.new("Keyframe")
-S(I[180], "Name", "Keyframe")
+I[180].Name = "Keyframe"
 I[180].Parent = I[179]
 I[181] = Instance.new("Pose")
-S(I[181], "Name", "HumanoidRootPart")
+I[181].Name = "HumanoidRootPart"
 I[181].Parent = I[180]
 I[182] = Instance.new("Pose")
-S(I[182], "Name", "Torso")
+I[182].Name = "Torso"
 I[182].Parent = I[181]
 I[183] = Instance.new("Pose")
-S(I[183], "Name", "Head")
+I[183].Name = "Head"
 I[183].Parent = I[182]
 I[184] = Instance.new("IntValue")
-S(I[184], "Name", "Null")
+I[184].Name = "Null"
 I[184].Parent = I[182]
 I[185] = Instance.new("IntValue")
-S(I[185], "Name", "Null")
+I[185].Name = "Null"
 I[185].Parent = I[181]
 I[186] = Instance.new("Keyframe")
-S(I[186], "Name", "Keyframe")
+I[186].Name = "Keyframe"
 I[186].Parent = I[179]
 I[187] = Instance.new("Pose")
-S(I[187], "Name", "HumanoidRootPart")
+I[187].Name = "HumanoidRootPart"
 I[187].Parent = I[186]
 I[188] = Instance.new("Pose")
-S(I[188], "Name", "Torso")
+I[188].Name = "Torso"
 I[188].Parent = I[187]
 I[189] = Instance.new("Pose")
-S(I[189], "Name", "Left Arm")
+I[189].Name = "Left Arm"
 I[189].Parent = I[188]
 I[190] = Instance.new("Pose")
-S(I[190], "Name", "Right Arm")
+I[190].Name = "Right Arm"
 I[190].Parent = I[188]
 I[191] = Instance.new("IntValue")
-S(I[191], "Name", "Null")
+I[191].Name = "Null"
 I[191].Parent = I[188]
 I[192] = Instance.new("IntValue")
-S(I[192], "Name", "Null")
+I[192].Name = "Null"
 I[192].Parent = I[187]
 I[193] = Instance.new("Keyframe")
-S(I[193], "Name", "Keyframe")
+I[193].Name = "Keyframe"
 I[193].Parent = I[179]
 I[194] = Instance.new("Pose")
-S(I[194], "Name", "HumanoidRootPart")
+I[194].Name = "HumanoidRootPart"
 I[194].Parent = I[193]
 I[195] = Instance.new("Pose")
-S(I[195], "Name", "Torso")
+I[195].Name = "Torso"
 I[195].Parent = I[194]
 I[196] = Instance.new("Pose")
-S(I[196], "Name", "Right Arm")
+I[196].Name = "Right Arm"
 I[196].Parent = I[195]
 I[197] = Instance.new("Pose")
-S(I[197], "Name", "Left Arm")
+I[197].Name = "Left Arm"
 I[197].Parent = I[195]
 I[198] = Instance.new("IntValue")
-S(I[198], "Name", "Null")
+I[198].Name = "Null"
 I[198].Parent = I[195]
 I[199] = Instance.new("IntValue")
-S(I[199], "Name", "Null")
+I[199].Name = "Null"
 I[199].Parent = I[194]
 I[200] = Instance.new("Keyframe")
-S(I[200], "Name", "Keyframe")
+I[200].Name = "Keyframe"
 I[200].Parent = I[179]
 I[201] = Instance.new("Pose")
-S(I[201], "Name", "HumanoidRootPart")
+I[201].Name = "HumanoidRootPart"
 I[201].Parent = I[200]
 I[202] = Instance.new("IntValue")
-S(I[202], "Name", "Null")
+I[202].Name = "Null"
 I[202].Parent = I[201]
 I[203] = Instance.new("Pose")
-S(I[203], "Name", "Torso")
+I[203].Name = "Torso"
 I[203].Parent = I[201]
 I[204] = Instance.new("IntValue")
-S(I[204], "Name", "Null")
+I[204].Name = "Null"
 I[204].Parent = I[203]
 I[205] = Instance.new("Pose")
-S(I[205], "Name", "Left Arm")
+I[205].Name = "Left Arm"
 I[205].Parent = I[203]
 I[206] = Instance.new("Pose")
-S(I[206], "Name", "Right Arm")
+I[206].Name = "Right Arm"
 I[206].Parent = I[203]
 I[207] = Instance.new("Pose")
-S(I[207], "Name", "Handle")
+I[207].Name = "Handle"
 I[207].Parent = I[206]
 I[208] = Instance.new("IntValue")
-S(I[208], "Name", "Null")
+I[208].Name = "Null"
 I[208].Parent = I[207]
 I[209] = Instance.new("Pose")
-S(I[209], "Name", "Bolt")
+I[209].Name = "Bolt"
 I[209].Parent = I[207]
 I[210] = Instance.new("Keyframe")
-S(I[210], "Name", "Keyframe")
+I[210].Name = "Keyframe"
 I[210].Parent = I[179]
 I[211] = Instance.new("Pose")
-S(I[211], "Name", "HumanoidRootPart")
+I[211].Name = "HumanoidRootPart"
 I[211].Parent = I[210]
 I[212] = Instance.new("IntValue")
-S(I[212], "Name", "Null")
+I[212].Name = "Null"
 I[212].Parent = I[211]
 I[213] = Instance.new("Pose")
-S(I[213], "Name", "Torso")
+I[213].Name = "Torso"
 I[213].Parent = I[211]
 I[214] = Instance.new("IntValue")
-S(I[214], "Name", "Null")
+I[214].Name = "Null"
 I[214].Parent = I[213]
 I[215] = Instance.new("Pose")
-S(I[215], "Name", "Head")
+I[215].Name = "Head"
 I[215].Parent = I[213]
 I[216] = Instance.new("Pose")
-S(I[216], "Name", "Left Arm")
+I[216].Name = "Left Arm"
 I[216].Parent = I[213]
 I[217] = Instance.new("Pose")
-S(I[217], "Name", "Right Arm")
+I[217].Name = "Right Arm"
 I[217].Parent = I[213]
 I[218] = Instance.new("Pose")
-S(I[218], "Name", "Handle")
+I[218].Name = "Handle"
 I[218].Parent = I[217]
 I[219] = Instance.new("IntValue")
-S(I[219], "Name", "Null")
+I[219].Name = "Null"
 I[219].Parent = I[218]
 I[220] = Instance.new("Pose")
-S(I[220], "Name", "Bolt")
+I[220].Name = "Bolt"
 I[220].Parent = I[218]
 I[221] = Instance.new("KeyframeSequence")
-S(I[221], "Name", "Bolt")
+I[221].Name = "Bolt"
 I[221].Parent = I[8]
 I[222] = Instance.new("Keyframe")
-S(I[222], "Name", "Keyframe")
+I[222].Name = "Keyframe"
 I[222].Parent = I[221]
 I[223] = Instance.new("Pose")
-S(I[223], "Name", "HumanoidRootPart")
+I[223].Name = "HumanoidRootPart"
 I[223].Parent = I[222]
 I[224] = Instance.new("Pose")
-S(I[224], "Name", "Torso")
+I[224].Name = "Torso"
 I[224].Parent = I[223]
 I[225] = Instance.new("Pose")
-S(I[225], "Name", "Right Arm")
+I[225].Name = "Right Arm"
 I[225].Parent = I[224]
 I[226] = Instance.new("Pose")
-S(I[226], "Name", "Handle")
+I[226].Name = "Handle"
 I[226].Parent = I[225]
 I[227] = Instance.new("IntValue")
-S(I[227], "Name", "Null")
+I[227].Name = "Null"
 I[227].Parent = I[226]
 I[228] = Instance.new("Pose")
-S(I[228], "Name", "Charging Handle")
+I[228].Name = "Charging Handle"
 I[228].Parent = I[226]
 I[229] = Instance.new("Pose")
-S(I[229], "Name", "Bolt")
+I[229].Name = "Bolt"
 I[229].Parent = I[226]
 I[230] = Instance.new("Pose")
-S(I[230], "Name", "Charging Tube")
+I[230].Name = "Charging Tube"
 I[230].Parent = I[226]
 I[231] = Instance.new("IntValue")
-S(I[231], "Name", "Null")
+I[231].Name = "Null"
 I[231].Parent = I[225]
 I[232] = Instance.new("IntValue")
-S(I[232], "Name", "Null")
+I[232].Name = "Null"
 I[232].Parent = I[224]
 I[233] = Instance.new("Pose")
-S(I[233], "Name", "Left Arm")
+I[233].Name = "Left Arm"
 I[233].Parent = I[224]
 I[234] = Instance.new("IntValue")
-S(I[234], "Name", "Null")
+I[234].Name = "Null"
 I[234].Parent = I[223]
 I[235] = Instance.new("Keyframe")
-S(I[235], "Name", "Keyframe")
+I[235].Name = "Keyframe"
 I[235].Parent = I[221]
 I[236] = Instance.new("Pose")
-S(I[236], "Name", "HumanoidRootPart")
+I[236].Name = "HumanoidRootPart"
 I[236].Parent = I[235]
 I[237] = Instance.new("IntValue")
-S(I[237], "Name", "Null")
+I[237].Name = "Null"
 I[237].Parent = I[236]
 I[238] = Instance.new("Pose")
-S(I[238], "Name", "Torso")
+I[238].Name = "Torso"
 I[238].Parent = I[236]
 I[239] = Instance.new("IntValue")
-S(I[239], "Name", "Null")
+I[239].Name = "Null"
 I[239].Parent = I[238]
 I[240] = Instance.new("Pose")
-S(I[240], "Name", "Left Arm")
+I[240].Name = "Left Arm"
 I[240].Parent = I[238]
 I[241] = Instance.new("Pose")
-S(I[241], "Name", "Right Arm")
+I[241].Name = "Right Arm"
 I[241].Parent = I[238]
 I[242] = Instance.new("Pose")
-S(I[242], "Name", "Handle")
+I[242].Name = "Handle"
 I[242].Parent = I[241]
 I[243] = Instance.new("IntValue")
-S(I[243], "Name", "Null")
+I[243].Name = "Null"
 I[243].Parent = I[242]
 I[244] = Instance.new("Pose")
-S(I[244], "Name", "Charging Handle")
+I[244].Name = "Charging Handle"
 I[244].Parent = I[242]
 I[245] = Instance.new("Pose")
-S(I[245], "Name", "Bolt")
+I[245].Name = "Bolt"
 I[245].Parent = I[242]
 I[246] = Instance.new("Pose")
-S(I[246], "Name", "Charging Tube")
+I[246].Name = "Charging Tube"
 I[246].Parent = I[242]
 I[247] = Instance.new("IntValue")
-S(I[247], "Name", "Null")
+I[247].Name = "Null"
 I[247].Parent = I[241]
 I[248] = Instance.new("Keyframe")
-S(I[248], "Name", "Keyframe")
+I[248].Name = "Keyframe"
 I[248].Parent = I[221]
 I[249] = Instance.new("Pose")
-S(I[249], "Name", "HumanoidRootPart")
+I[249].Name = "HumanoidRootPart"
 I[249].Parent = I[248]
 I[250] = Instance.new("Pose")
-S(I[250], "Name", "Torso")
+I[250].Name = "Torso"
 I[250].Parent = I[249]
 I[251] = Instance.new("Pose")
-S(I[251], "Name", "Right Arm")
+I[251].Name = "Right Arm"
 I[251].Parent = I[250]
 I[252] = Instance.new("Pose")
-S(I[252], "Name", "Handle")
+I[252].Name = "Handle"
 I[252].Parent = I[251]
 I[253] = Instance.new("Pose")
-S(I[253], "Name", "Bolt")
+I[253].Name = "Bolt"
 I[253].Parent = I[252]
 I[254] = Instance.new("Pose")
-S(I[254], "Name", "Charging Tube")
+I[254].Name = "Charging Tube"
 I[254].Parent = I[252]
 I[255] = Instance.new("Pose")
-S(I[255], "Name", "Charging Handle")
+I[255].Name = "Charging Handle"
 I[255].Parent = I[252]
 I[256] = Instance.new("IntValue")
-S(I[256], "Name", "Null")
+I[256].Name = "Null"
 I[256].Parent = I[252]
 I[257] = Instance.new("Pose")
-S(I[257], "Name", "Left Arm")
+I[257].Name = "Left Arm"
 I[257].Parent = I[250]
 I[258] = Instance.new("IntValue")
-S(I[258], "Name", "Null")
+I[258].Name = "Null"
 I[258].Parent = I[250]
 I[259] = Instance.new("IntValue")
-S(I[259], "Name", "Null")
+I[259].Name = "Null"
 I[259].Parent = I[249]
 I[260] = Instance.new("Keyframe")
-S(I[260], "Name", "Keyframe")
+I[260].Name = "Keyframe"
 I[260].Parent = I[221]
 I[261] = Instance.new("Pose")
-S(I[261], "Name", "HumanoidRootPart")
+I[261].Name = "HumanoidRootPart"
 I[261].Parent = I[260]
 I[262] = Instance.new("Pose")
-S(I[262], "Name", "Torso")
+I[262].Name = "Torso"
 I[262].Parent = I[261]
 I[263] = Instance.new("Pose")
-S(I[263], "Name", "Left Arm")
+I[263].Name = "Left Arm"
 I[263].Parent = I[262]
 I[264] = Instance.new("Pose")
-S(I[264], "Name", "Right Arm")
+I[264].Name = "Right Arm"
 I[264].Parent = I[262]
 I[265] = Instance.new("Pose")
-S(I[265], "Name", "Handle")
+I[265].Name = "Handle"
 I[265].Parent = I[264]
 I[266] = Instance.new("Pose")
-S(I[266], "Name", "Charging Tube")
+I[266].Name = "Charging Tube"
 I[266].Parent = I[265]
 I[267] = Instance.new("Pose")
-S(I[267], "Name", "Bolt")
+I[267].Name = "Bolt"
 I[267].Parent = I[265]
 I[268] = Instance.new("IntValue")
-S(I[268], "Name", "Null")
+I[268].Name = "Null"
 I[268].Parent = I[265]
 I[269] = Instance.new("IntValue")
-S(I[269], "Name", "Null")
+I[269].Name = "Null"
 I[269].Parent = I[264]
 I[270] = Instance.new("IntValue")
-S(I[270], "Name", "Null")
+I[270].Name = "Null"
 I[270].Parent = I[262]
 I[271] = Instance.new("IntValue")
-S(I[271], "Name", "Null")
+I[271].Name = "Null"
 I[271].Parent = I[261]
 I[272] = Instance.new("Keyframe")
-S(I[272], "Name", "Keyframe")
+I[272].Name = "Keyframe"
 I[272].Parent = I[221]
 I[273] = Instance.new("Pose")
-S(I[273], "Name", "HumanoidRootPart")
+I[273].Name = "HumanoidRootPart"
 I[273].Parent = I[272]
 I[274] = Instance.new("Pose")
-S(I[274], "Name", "Torso")
+I[274].Name = "Torso"
 I[274].Parent = I[273]
 I[275] = Instance.new("Pose")
-S(I[275], "Name", "Right Arm")
+I[275].Name = "Right Arm"
 I[275].Parent = I[274]
 I[276] = Instance.new("Pose")
-S(I[276], "Name", "Left Arm")
+I[276].Name = "Left Arm"
 I[276].Parent = I[274]
 I[277] = Instance.new("IntValue")
-S(I[277], "Name", "Null")
+I[277].Name = "Null"
 I[277].Parent = I[274]
 I[278] = Instance.new("IntValue")
-S(I[278], "Name", "Null")
+I[278].Name = "Null"
 I[278].Parent = I[273]
 I[279] = Instance.new("Keyframe")
-S(I[279], "Name", "Keyframe")
+I[279].Name = "Keyframe"
 I[279].Parent = I[221]
 I[280] = Instance.new("Pose")
-S(I[280], "Name", "HumanoidRootPart")
+I[280].Name = "HumanoidRootPart"
 I[280].Parent = I[279]
 I[281] = Instance.new("IntValue")
-S(I[281], "Name", "Null")
+I[281].Name = "Null"
 I[281].Parent = I[280]
 I[282] = Instance.new("Pose")
-S(I[282], "Name", "Torso")
+I[282].Name = "Torso"
 I[282].Parent = I[280]
 I[283] = Instance.new("Pose")
-S(I[283], "Name", "Right Arm")
+I[283].Name = "Right Arm"
 I[283].Parent = I[282]
 I[284] = Instance.new("Pose")
-S(I[284], "Name", "Handle")
+I[284].Name = "Handle"
 I[284].Parent = I[283]
 I[285] = Instance.new("IntValue")
-S(I[285], "Name", "Null")
+I[285].Name = "Null"
 I[285].Parent = I[284]
 I[286] = Instance.new("Pose")
-S(I[286], "Name", "Charging Handle")
+I[286].Name = "Charging Handle"
 I[286].Parent = I[284]
 I[287] = Instance.new("IntValue")
-S(I[287], "Name", "Null")
+I[287].Name = "Null"
 I[287].Parent = I[282]
 I[288] = Instance.new("Pose")
-S(I[288], "Name", "Left Arm")
+I[288].Name = "Left Arm"
 I[288].Parent = I[282]
 I[289] = Instance.new("Keyframe")
-S(I[289], "Name", "Keyframe")
+I[289].Name = "Keyframe"
 I[289].Parent = I[221]
 I[290] = Instance.new("Pose")
-S(I[290], "Name", "HumanoidRootPart")
+I[290].Name = "HumanoidRootPart"
 I[290].Parent = I[289]
 I[291] = Instance.new("IntValue")
-S(I[291], "Name", "Null")
+I[291].Name = "Null"
 I[291].Parent = I[290]
 I[292] = Instance.new("Pose")
-S(I[292], "Name", "Torso")
+I[292].Name = "Torso"
 I[292].Parent = I[290]
 I[293] = Instance.new("Pose")
-S(I[293], "Name", "Right Arm")
+I[293].Name = "Right Arm"
 I[293].Parent = I[292]
 I[294] = Instance.new("Pose")
-S(I[294], "Name", "Handle")
+I[294].Name = "Handle"
 I[294].Parent = I[293]
 I[295] = Instance.new("Pose")
-S(I[295], "Name", "Charging Handle")
+I[295].Name = "Charging Handle"
 I[295].Parent = I[294]
 I[296] = Instance.new("IntValue")
-S(I[296], "Name", "Null")
+I[296].Name = "Null"
 I[296].Parent = I[294]
 I[297] = Instance.new("IntValue")
-S(I[297], "Name", "Null")
+I[297].Name = "Null"
 I[297].Parent = I[293]
 I[298] = Instance.new("IntValue")
-S(I[298], "Name", "Null")
+I[298].Name = "Null"
 I[298].Parent = I[292]
 I[299] = Instance.new("KeyframeSequence")
-S(I[299], "Name", "Idle")
+I[299].Name = "Idle"
 I[299].Parent = I[8]
 I[300] = Instance.new("Keyframe")
-S(I[300], "Name", "Keyframe")
+I[300].Name = "Keyframe"
 I[300].Parent = I[299]
 I[301] = Instance.new("Pose")
-S(I[301], "Name", "HumanoidRootPart")
+I[301].Name = "HumanoidRootPart"
 I[301].Parent = I[300]
 I[302] = Instance.new("IntValue")
-S(I[302], "Name", "Null")
+I[302].Name = "Null"
 I[302].Parent = I[301]
 I[303] = Instance.new("Pose")
-S(I[303], "Name", "Torso")
+I[303].Name = "Torso"
 I[303].Parent = I[301]
 I[304] = Instance.new("IntValue")
-S(I[304], "Name", "Null")
+I[304].Name = "Null"
 I[304].Parent = I[303]
 I[305] = Instance.new("Pose")
-S(I[305], "Name", "Right Arm")
+I[305].Name = "Right Arm"
 I[305].Parent = I[303]
 I[306] = Instance.new("Pose")
-S(I[306], "Name", "Left Arm")
+I[306].Name = "Left Arm"
 I[306].Parent = I[303]
 I[307] = Instance.new("KeyframeSequence")
-S(I[307], "Name", "AimIdle")
+I[307].Name = "AimIdle"
 I[307].Parent = I[8]
 I[308] = Instance.new("Keyframe")
-S(I[308], "Name", "Keyframe")
+I[308].Name = "Keyframe"
 I[308].Parent = I[307]
 I[309] = Instance.new("Pose")
-S(I[309], "Name", "HumanoidRootPart")
+I[309].Name = "HumanoidRootPart"
 I[309].Parent = I[308]
 I[310] = Instance.new("Pose")
-S(I[310], "Name", "Torso")
+I[310].Name = "Torso"
 I[310].Parent = I[309]
 I[311] = Instance.new("Pose")
-S(I[311], "Name", "Right Arm")
+I[311].Name = "Right Arm"
 I[311].Parent = I[310]
 I[312] = Instance.new("Pose")
-S(I[312], "Name", "Left Arm")
+I[312].Name = "Left Arm"
 I[312].Parent = I[310]
 I[313] = Instance.new("Pose")
-S(I[313], "Name", "Head")
+I[313].Name = "Head"
 I[313].Parent = I[310]
 I[314] = Instance.new("IntValue")
-S(I[314], "Name", "Null")
+I[314].Name = "Null"
 I[314].Parent = I[310]
 I[315] = Instance.new("IntValue")
-S(I[315], "Name", "Null")
+I[315].Name = "Null"
 I[315].Parent = I[309]
 I[316] = Instance.new("KeyframeSequence")
-S(I[316], "Name", "Kickback2")
+I[316].Name = "Kickback2"
 I[316].Parent = I[8]
 I[317] = Instance.new("Keyframe")
-S(I[317], "Name", "Keyframe")
+I[317].Name = "Keyframe"
 I[317].Parent = I[316]
 I[318] = Instance.new("Pose")
-S(I[318], "Name", "HumanoidRootPart")
+I[318].Name = "HumanoidRootPart"
 I[318].Parent = I[317]
 I[319] = Instance.new("Pose")
-S(I[319], "Name", "Torso")
+I[319].Name = "Torso"
 I[319].Parent = I[318]
 I[320] = Instance.new("Pose")
-S(I[320], "Name", "Right Arm")
+I[320].Name = "Right Arm"
 I[320].Parent = I[319]
 I[321] = Instance.new("Pose")
-S(I[321], "Name", "Left Arm")
+I[321].Name = "Left Arm"
 I[321].Parent = I[319]
 I[322] = Instance.new("IntValue")
-S(I[322], "Name", "Null")
+I[322].Name = "Null"
 I[322].Parent = I[319]
 I[323] = Instance.new("IntValue")
-S(I[323], "Name", "Null")
+I[323].Name = "Null"
 I[323].Parent = I[318]
 I[324] = Instance.new("Keyframe")
-S(I[324], "Name", "Keyframe")
+I[324].Name = "Keyframe"
 I[324].Parent = I[316]
 I[325] = Instance.new("Pose")
-S(I[325], "Name", "HumanoidRootPart")
+I[325].Name = "HumanoidRootPart"
 I[325].Parent = I[324]
 I[326] = Instance.new("Pose")
-S(I[326], "Name", "Torso")
+I[326].Name = "Torso"
 I[326].Parent = I[325]
 I[327] = Instance.new("Pose")
-S(I[327], "Name", "Right Arm")
+I[327].Name = "Right Arm"
 I[327].Parent = I[326]
 I[328] = Instance.new("Pose")
-S(I[328], "Name", "Left Arm")
+I[328].Name = "Left Arm"
 I[328].Parent = I[326]
 I[329] = Instance.new("IntValue")
-S(I[329], "Name", "Null")
+I[329].Name = "Null"
 I[329].Parent = I[326]
 I[330] = Instance.new("IntValue")
-S(I[330], "Name", "Null")
+I[330].Name = "Null"
 I[330].Parent = I[325]
 I[331] = Instance.new("Keyframe")
-S(I[331], "Name", "Keyframe")
+I[331].Name = "Keyframe"
 I[331].Parent = I[316]
 I[332] = Instance.new("Pose")
-S(I[332], "Name", "HumanoidRootPart")
+I[332].Name = "HumanoidRootPart"
 I[332].Parent = I[331]
 I[333] = Instance.new("IntValue")
-S(I[333], "Name", "Null")
+I[333].Name = "Null"
 I[333].Parent = I[332]
 I[334] = Instance.new("Pose")
-S(I[334], "Name", "Torso")
+I[334].Name = "Torso"
 I[334].Parent = I[332]
 I[335] = Instance.new("IntValue")
-S(I[335], "Name", "Null")
+I[335].Name = "Null"
 I[335].Parent = I[334]
 I[336] = Instance.new("Pose")
-S(I[336], "Name", "Right Arm")
+I[336].Name = "Right Arm"
 I[336].Parent = I[334]
 I[337] = Instance.new("Pose")
-S(I[337], "Name", "Handle")
+I[337].Name = "Handle"
 I[337].Parent = I[336]
 I[338] = Instance.new("Pose")
-S(I[338], "Name", "Bolt")
+I[338].Name = "Bolt"
 I[338].Parent = I[337]
 I[339] = Instance.new("IntValue")
-S(I[339], "Name", "Null")
+I[339].Name = "Null"
 I[339].Parent = I[337]
 I[340] = Instance.new("Pose")
-S(I[340], "Name", "Left Arm")
+I[340].Name = "Left Arm"
 I[340].Parent = I[334]
 I[341] = Instance.new("Keyframe")
-S(I[341], "Name", "Keyframe")
+I[341].Name = "Keyframe"
 I[341].Parent = I[316]
 I[342] = Instance.new("Pose")
-S(I[342], "Name", "HumanoidRootPart")
+I[342].Name = "HumanoidRootPart"
 I[342].Parent = I[341]
 I[343] = Instance.new("IntValue")
-S(I[343], "Name", "Null")
+I[343].Name = "Null"
 I[343].Parent = I[342]
 I[344] = Instance.new("Pose")
-S(I[344], "Name", "Torso")
+I[344].Name = "Torso"
 I[344].Parent = I[342]
 I[345] = Instance.new("IntValue")
-S(I[345], "Name", "Null")
+I[345].Name = "Null"
 I[345].Parent = I[344]
 I[346] = Instance.new("Pose")
-S(I[346], "Name", "Right Arm")
+I[346].Name = "Right Arm"
 I[346].Parent = I[344]
 I[347] = Instance.new("Pose")
-S(I[347], "Name", "Handle")
+I[347].Name = "Handle"
 I[347].Parent = I[346]
 I[348] = Instance.new("IntValue")
-S(I[348], "Name", "Null")
+I[348].Name = "Null"
 I[348].Parent = I[347]
 I[349] = Instance.new("Pose")
-S(I[349], "Name", "Bolt")
+I[349].Name = "Bolt"
 I[349].Parent = I[347]
 I[350] = Instance.new("Pose")
-S(I[350], "Name", "Left Arm")
+I[350].Name = "Left Arm"
 I[350].Parent = I[344]
 I[351] = Instance.new("Keyframe")
-S(I[351], "Name", "Keyframe")
+I[351].Name = "Keyframe"
 I[351].Parent = I[316]
 I[352] = Instance.new("Pose")
-S(I[352], "Name", "HumanoidRootPart")
+I[352].Name = "HumanoidRootPart"
 I[352].Parent = I[351]
 I[353] = Instance.new("IntValue")
-S(I[353], "Name", "Null")
+I[353].Name = "Null"
 I[353].Parent = I[352]
 I[354] = Instance.new("Pose")
-S(I[354], "Name", "Torso")
+I[354].Name = "Torso"
 I[354].Parent = I[352]
 I[355] = Instance.new("IntValue")
-S(I[355], "Name", "Null")
+I[355].Name = "Null"
 I[355].Parent = I[354]
 I[356] = Instance.new("Pose")
-S(I[356], "Name", "Right Arm")
+I[356].Name = "Right Arm"
 I[356].Parent = I[354]
 I[357] = Instance.new("Pose")
-S(I[357], "Name", "Left Arm")
+I[357].Name = "Left Arm"
 I[357].Parent = I[354]
 I[358] = Instance.new("KeyframeSequence")
-S(I[358], "Name", "AimShoot1")
+I[358].Name = "AimShoot1"
 I[358].Parent = I[8]
 I[359] = Instance.new("Keyframe")
-S(I[359], "Name", "Keyframe")
+I[359].Name = "Keyframe"
 I[359].Parent = I[358]
 I[360] = Instance.new("Pose")
-S(I[360], "Name", "HumanoidRootPart")
+I[360].Name = "HumanoidRootPart"
 I[360].Parent = I[359]
 I[361] = Instance.new("IntValue")
-S(I[361], "Name", "Null")
+I[361].Name = "Null"
 I[361].Parent = I[360]
 I[362] = Instance.new("Pose")
-S(I[362], "Name", "Torso")
+I[362].Name = "Torso"
 I[362].Parent = I[360]
 I[363] = Instance.new("IntValue")
-S(I[363], "Name", "Null")
+I[363].Name = "Null"
 I[363].Parent = I[362]
 I[364] = Instance.new("Pose")
-S(I[364], "Name", "Right Arm")
+I[364].Name = "Right Arm"
 I[364].Parent = I[362]
 I[365] = Instance.new("Pose")
-S(I[365], "Name", "Left Arm")
+I[365].Name = "Left Arm"
 I[365].Parent = I[362]
 I[366] = Instance.new("Keyframe")
-S(I[366], "Name", "Keyframe")
+I[366].Name = "Keyframe"
 I[366].Parent = I[358]
 I[367] = Instance.new("Pose")
-S(I[367], "Name", "HumanoidRootPart")
+I[367].Name = "HumanoidRootPart"
 I[367].Parent = I[366]
 I[368] = Instance.new("IntValue")
-S(I[368], "Name", "Null")
+I[368].Name = "Null"
 I[368].Parent = I[367]
 I[369] = Instance.new("Pose")
-S(I[369], "Name", "Torso")
+I[369].Name = "Torso"
 I[369].Parent = I[367]
 I[370] = Instance.new("IntValue")
-S(I[370], "Name", "Null")
+I[370].Name = "Null"
 I[370].Parent = I[369]
 I[371] = Instance.new("Pose")
-S(I[371], "Name", "Left Arm")
+I[371].Name = "Left Arm"
 I[371].Parent = I[369]
 I[372] = Instance.new("Pose")
-S(I[372], "Name", "Right Arm")
+I[372].Name = "Right Arm"
 I[372].Parent = I[369]
 I[373] = Instance.new("Pose")
-S(I[373], "Name", "Handle")
+I[373].Name = "Handle"
 I[373].Parent = I[372]
 I[374] = Instance.new("IntValue")
-S(I[374], "Name", "Null")
+I[374].Name = "Null"
 I[374].Parent = I[373]
 I[375] = Instance.new("Pose")
-S(I[375], "Name", "Bolt")
+I[375].Name = "Bolt"
 I[375].Parent = I[373]
 I[376] = Instance.new("Keyframe")
-S(I[376], "Name", "Keyframe")
+I[376].Name = "Keyframe"
 I[376].Parent = I[358]
 I[377] = Instance.new("Pose")
-S(I[377], "Name", "HumanoidRootPart")
+I[377].Name = "HumanoidRootPart"
 I[377].Parent = I[376]
 I[378] = Instance.new("IntValue")
-S(I[378], "Name", "Null")
+I[378].Name = "Null"
 I[378].Parent = I[377]
 I[379] = Instance.new("Pose")
-S(I[379], "Name", "Torso")
+I[379].Name = "Torso"
 I[379].Parent = I[377]
 I[380] = Instance.new("IntValue")
-S(I[380], "Name", "Null")
+I[380].Name = "Null"
 I[380].Parent = I[379]
 I[381] = Instance.new("Pose")
-S(I[381], "Name", "Right Arm")
+I[381].Name = "Right Arm"
 I[381].Parent = I[379]
 I[382] = Instance.new("Pose")
-S(I[382], "Name", "Handle")
+I[382].Name = "Handle"
 I[382].Parent = I[381]
 I[383] = Instance.new("IntValue")
-S(I[383], "Name", "Null")
+I[383].Name = "Null"
 I[383].Parent = I[382]
 I[384] = Instance.new("Pose")
-S(I[384], "Name", "Bolt")
+I[384].Name = "Bolt"
 I[384].Parent = I[382]
 I[385] = Instance.new("Pose")
-S(I[385], "Name", "Left Arm")
+I[385].Name = "Left Arm"
 I[385].Parent = I[379]
 I[386] = Instance.new("Pose")
-S(I[386], "Name", "Head")
+I[386].Name = "Head"
 I[386].Parent = I[379]
 I[387] = Instance.new("Keyframe")
-S(I[387], "Name", "Keyframe")
+I[387].Name = "Keyframe"
 I[387].Parent = I[358]
 I[388] = Instance.new("Pose")
-S(I[388], "Name", "HumanoidRootPart")
+I[388].Name = "HumanoidRootPart"
 I[388].Parent = I[387]
 I[389] = Instance.new("IntValue")
-S(I[389], "Name", "Null")
+I[389].Name = "Null"
 I[389].Parent = I[388]
 I[390] = Instance.new("Pose")
-S(I[390], "Name", "Torso")
+I[390].Name = "Torso"
 I[390].Parent = I[388]
 I[391] = Instance.new("IntValue")
-S(I[391], "Name", "Null")
+I[391].Name = "Null"
 I[391].Parent = I[390]
 I[392] = Instance.new("Pose")
-S(I[392], "Name", "Left Arm")
+I[392].Name = "Left Arm"
 I[392].Parent = I[390]
 I[393] = Instance.new("Pose")
-S(I[393], "Name", "Right Arm")
+I[393].Name = "Right Arm"
 I[393].Parent = I[390]
 I[394] = Instance.new("Keyframe")
-S(I[394], "Name", "Keyframe")
+I[394].Name = "Keyframe"
 I[394].Parent = I[358]
 I[395] = Instance.new("Pose")
-S(I[395], "Name", "HumanoidRootPart")
+I[395].Name = "HumanoidRootPart"
 I[395].Parent = I[394]
 I[396] = Instance.new("IntValue")
-S(I[396], "Name", "Null")
+I[396].Name = "Null"
 I[396].Parent = I[395]
 I[397] = Instance.new("Pose")
-S(I[397], "Name", "Torso")
+I[397].Name = "Torso"
 I[397].Parent = I[395]
 I[398] = Instance.new("IntValue")
-S(I[398], "Name", "Null")
+I[398].Name = "Null"
 I[398].Parent = I[397]
 I[399] = Instance.new("Pose")
-S(I[399], "Name", "Head")
+I[399].Name = "Head"
 I[399].Parent = I[397]
 I[400] = Instance.new("KeyframeSequence")
-S(I[400], "Name", "Kickback1")
+I[400].Name = "Kickback1"
 I[400].Parent = I[8]
 I[401] = Instance.new("Keyframe")
-S(I[401], "Name", "Keyframe")
+I[401].Name = "Keyframe"
 I[401].Parent = I[400]
 I[402] = Instance.new("Pose")
-S(I[402], "Name", "HumanoidRootPart")
+I[402].Name = "HumanoidRootPart"
 I[402].Parent = I[401]
 I[403] = Instance.new("IntValue")
-S(I[403], "Name", "Null")
+I[403].Name = "Null"
 I[403].Parent = I[402]
 I[404] = Instance.new("Pose")
-S(I[404], "Name", "Torso")
+I[404].Name = "Torso"
 I[404].Parent = I[402]
 I[405] = Instance.new("IntValue")
-S(I[405], "Name", "Null")
+I[405].Name = "Null"
 I[405].Parent = I[404]
 I[406] = Instance.new("Pose")
-S(I[406], "Name", "Left Arm")
+I[406].Name = "Left Arm"
 I[406].Parent = I[404]
 I[407] = Instance.new("Pose")
-S(I[407], "Name", "Right Arm")
+I[407].Name = "Right Arm"
 I[407].Parent = I[404]
 I[408] = Instance.new("Pose")
-S(I[408], "Name", "Handle")
+I[408].Name = "Handle"
 I[408].Parent = I[407]
 I[409] = Instance.new("IntValue")
-S(I[409], "Name", "Null")
+I[409].Name = "Null"
 I[409].Parent = I[408]
 I[410] = Instance.new("Pose")
-S(I[410], "Name", "Bolt")
+I[410].Name = "Bolt"
 I[410].Parent = I[408]
 I[411] = Instance.new("Keyframe")
-S(I[411], "Name", "Keyframe")
+I[411].Name = "Keyframe"
 I[411].Parent = I[400]
 I[412] = Instance.new("Pose")
-S(I[412], "Name", "HumanoidRootPart")
+I[412].Name = "HumanoidRootPart"
 I[412].Parent = I[411]
 I[413] = Instance.new("IntValue")
-S(I[413], "Name", "Null")
+I[413].Name = "Null"
 I[413].Parent = I[412]
 I[414] = Instance.new("Pose")
-S(I[414], "Name", "Torso")
+I[414].Name = "Torso"
 I[414].Parent = I[412]
 I[415] = Instance.new("IntValue")
-S(I[415], "Name", "Null")
+I[415].Name = "Null"
 I[415].Parent = I[414]
 I[416] = Instance.new("Pose")
-S(I[416], "Name", "Right Arm")
+I[416].Name = "Right Arm"
 I[416].Parent = I[414]
 I[417] = Instance.new("Pose")
-S(I[417], "Name", "Left Arm")
+I[417].Name = "Left Arm"
 I[417].Parent = I[414]
 I[418] = Instance.new("Keyframe")
-S(I[418], "Name", "Keyframe")
+I[418].Name = "Keyframe"
 I[418].Parent = I[400]
 I[419] = Instance.new("Pose")
-S(I[419], "Name", "HumanoidRootPart")
+I[419].Name = "HumanoidRootPart"
 I[419].Parent = I[418]
 I[420] = Instance.new("IntValue")
-S(I[420], "Name", "Null")
+I[420].Name = "Null"
 I[420].Parent = I[419]
 I[421] = Instance.new("Pose")
-S(I[421], "Name", "Torso")
+I[421].Name = "Torso"
 I[421].Parent = I[419]
 I[422] = Instance.new("Pose")
-S(I[422], "Name", "Right Arm")
+I[422].Name = "Right Arm"
 I[422].Parent = I[421]
 I[423] = Instance.new("Pose")
-S(I[423], "Name", "Handle")
+I[423].Name = "Handle"
 I[423].Parent = I[422]
 I[424] = Instance.new("Pose")
-S(I[424], "Name", "Bolt")
+I[424].Name = "Bolt"
 I[424].Parent = I[423]
 I[425] = Instance.new("IntValue")
-S(I[425], "Name", "Null")
+I[425].Name = "Null"
 I[425].Parent = I[423]
 I[426] = Instance.new("IntValue")
-S(I[426], "Name", "Null")
+I[426].Name = "Null"
 I[426].Parent = I[421]
 I[427] = Instance.new("Pose")
-S(I[427], "Name", "Left Arm")
+I[427].Name = "Left Arm"
 I[427].Parent = I[421]
 I[428] = Instance.new("Keyframe")
-S(I[428], "Name", "Keyframe")
+I[428].Name = "Keyframe"
 I[428].Parent = I[400]
 I[429] = Instance.new("Pose")
-S(I[429], "Name", "HumanoidRootPart")
+I[429].Name = "HumanoidRootPart"
 I[429].Parent = I[428]
 I[430] = Instance.new("IntValue")
-S(I[430], "Name", "Null")
+I[430].Name = "Null"
 I[430].Parent = I[429]
 I[431] = Instance.new("Pose")
-S(I[431], "Name", "Torso")
+I[431].Name = "Torso"
 I[431].Parent = I[429]
 I[432] = Instance.new("IntValue")
-S(I[432], "Name", "Null")
+I[432].Name = "Null"
 I[432].Parent = I[431]
 I[433] = Instance.new("Pose")
-S(I[433], "Name", "Right Arm")
+I[433].Name = "Right Arm"
 I[433].Parent = I[431]
 I[434] = Instance.new("Pose")
-S(I[434], "Name", "Left Arm")
+I[434].Name = "Left Arm"
 I[434].Parent = I[431]
 I[435] = Instance.new("Keyframe")
-S(I[435], "Name", "Keyframe")
+I[435].Name = "Keyframe"
 I[435].Parent = I[400]
 I[436] = Instance.new("Pose")
-S(I[436], "Name", "HumanoidRootPart")
+I[436].Name = "HumanoidRootPart"
 I[436].Parent = I[435]
 I[437] = Instance.new("IntValue")
-S(I[437], "Name", "Null")
+I[437].Name = "Null"
 I[437].Parent = I[436]
 I[438] = Instance.new("Pose")
-S(I[438], "Name", "Torso")
+I[438].Name = "Torso"
 I[438].Parent = I[436]
 I[439] = Instance.new("IntValue")
-S(I[439], "Name", "Null")
+I[439].Name = "Null"
 I[439].Parent = I[438]
 I[440] = Instance.new("Pose")
-S(I[440], "Name", "Left Arm")
+I[440].Name = "Left Arm"
 I[440].Parent = I[438]
 I[441] = Instance.new("Pose")
-S(I[441], "Name", "Right Arm")
+I[441].Name = "Right Arm"
 I[441].Parent = I[438]
 I[442] = Instance.new("KeyframeSequence")
-S(I[442], "Name", "Unjam")
+I[442].Name = "Unjam"
 I[442].Parent = I[8]
 I[443] = Instance.new("Keyframe")
-S(I[443], "Name", "Keyframe")
+I[443].Name = "Keyframe"
 I[443].Parent = I[442]
 I[444] = Instance.new("Pose")
-S(I[444], "Name", "HumanoidRootPart")
+I[444].Name = "HumanoidRootPart"
 I[444].Parent = I[443]
 I[445] = Instance.new("Pose")
-S(I[445], "Name", "Torso")
+I[445].Name = "Torso"
 I[445].Parent = I[444]
 I[446] = Instance.new("Pose")
-S(I[446], "Name", "Right Arm")
+I[446].Name = "Right Arm"
 I[446].Parent = I[445]
 I[447] = Instance.new("Pose")
-S(I[447], "Name", "Handle")
+I[447].Name = "Handle"
 I[447].Parent = I[446]
 I[448] = Instance.new("Pose")
-S(I[448], "Name", "Charging Tube")
+I[448].Name = "Charging Tube"
 I[448].Parent = I[447]
 I[449] = Instance.new("Pose")
-S(I[449], "Name", "Bolt")
+I[449].Name = "Bolt"
 I[449].Parent = I[447]
 I[450] = Instance.new("IntValue")
-S(I[450], "Name", "Null")
+I[450].Name = "Null"
 I[450].Parent = I[447]
 I[451] = Instance.new("Pose")
-S(I[451], "Name", "Charging Handle")
+I[451].Name = "Charging Handle"
 I[451].Parent = I[447]
 I[452] = Instance.new("IntValue")
-S(I[452], "Name", "Null")
+I[452].Name = "Null"
 I[452].Parent = I[446]
 I[453] = Instance.new("Pose")
-S(I[453], "Name", "Left Arm")
+I[453].Name = "Left Arm"
 I[453].Parent = I[445]
 I[454] = Instance.new("IntValue")
-S(I[454], "Name", "Null")
+I[454].Name = "Null"
 I[454].Parent = I[445]
 I[455] = Instance.new("IntValue")
-S(I[455], "Name", "Null")
+I[455].Name = "Null"
 I[455].Parent = I[444]
 I[456] = Instance.new("Keyframe")
-S(I[456], "Name", "Keyframe")
+I[456].Name = "Keyframe"
 I[456].Parent = I[442]
 I[457] = Instance.new("Pose")
-S(I[457], "Name", "HumanoidRootPart")
+I[457].Name = "HumanoidRootPart"
 I[457].Parent = I[456]
 I[458] = Instance.new("IntValue")
-S(I[458], "Name", "Null")
+I[458].Name = "Null"
 I[458].Parent = I[457]
 I[459] = Instance.new("Pose")
-S(I[459], "Name", "Torso")
+I[459].Name = "Torso"
 I[459].Parent = I[457]
 I[460] = Instance.new("IntValue")
-S(I[460], "Name", "Null")
+I[460].Name = "Null"
 I[460].Parent = I[459]
 I[461] = Instance.new("Pose")
-S(I[461], "Name", "Right Arm")
+I[461].Name = "Right Arm"
 I[461].Parent = I[459]
 I[462] = Instance.new("IntValue")
-S(I[462], "Name", "Null")
+I[462].Name = "Null"
 I[462].Parent = I[461]
 I[463] = Instance.new("Pose")
-S(I[463], "Name", "Handle")
+I[463].Name = "Handle"
 I[463].Parent = I[461]
 I[464] = Instance.new("IntValue")
-S(I[464], "Name", "Null")
+I[464].Name = "Null"
 I[464].Parent = I[463]
 I[465] = Instance.new("Pose")
-S(I[465], "Name", "Charging Handle")
+I[465].Name = "Charging Handle"
 I[465].Parent = I[463]
 I[466] = Instance.new("Keyframe")
-S(I[466], "Name", "Keyframe")
+I[466].Name = "Keyframe"
 I[466].Parent = I[442]
 I[467] = Instance.new("Pose")
-S(I[467], "Name", "HumanoidRootPart")
+I[467].Name = "HumanoidRootPart"
 I[467].Parent = I[466]
 I[468] = Instance.new("IntValue")
-S(I[468], "Name", "Null")
+I[468].Name = "Null"
 I[468].Parent = I[467]
 I[469] = Instance.new("Pose")
-S(I[469], "Name", "Torso")
+I[469].Name = "Torso"
 I[469].Parent = I[467]
 I[470] = Instance.new("Pose")
-S(I[470], "Name", "Left Arm")
+I[470].Name = "Left Arm"
 I[470].Parent = I[469]
 I[471] = Instance.new("Pose")
-S(I[471], "Name", "Right Arm")
+I[471].Name = "Right Arm"
 I[471].Parent = I[469]
 I[472] = Instance.new("Pose")
-S(I[472], "Name", "Handle")
+I[472].Name = "Handle"
 I[472].Parent = I[471]
 I[473] = Instance.new("IntValue")
-S(I[473], "Name", "Null")
+I[473].Name = "Null"
 I[473].Parent = I[472]
 I[474] = Instance.new("Pose")
-S(I[474], "Name", "Charging Handle")
+I[474].Name = "Charging Handle"
 I[474].Parent = I[472]
 I[475] = Instance.new("Pose")
-S(I[475], "Name", "Bolt")
+I[475].Name = "Bolt"
 I[475].Parent = I[472]
 I[476] = Instance.new("Pose")
-S(I[476], "Name", "Charging Tube")
+I[476].Name = "Charging Tube"
 I[476].Parent = I[472]
 I[477] = Instance.new("IntValue")
-S(I[477], "Name", "Null")
+I[477].Name = "Null"
 I[477].Parent = I[469]
 I[478] = Instance.new("Keyframe")
-S(I[478], "Name", "Keyframe")
+I[478].Name = "Keyframe"
 I[478].Parent = I[442]
 I[479] = Instance.new("Pose")
-S(I[479], "Name", "HumanoidRootPart")
+I[479].Name = "HumanoidRootPart"
 I[479].Parent = I[478]
 I[480] = Instance.new("IntValue")
-S(I[480], "Name", "Null")
+I[480].Name = "Null"
 I[480].Parent = I[479]
 I[481] = Instance.new("Pose")
-S(I[481], "Name", "Torso")
+I[481].Name = "Torso"
 I[481].Parent = I[479]
 I[482] = Instance.new("Pose")
-S(I[482], "Name", "Left Arm")
+I[482].Name = "Left Arm"
 I[482].Parent = I[481]
 I[483] = Instance.new("Pose")
-S(I[483], "Name", "Right Arm")
+I[483].Name = "Right Arm"
 I[483].Parent = I[481]
 I[484] = Instance.new("Pose")
-S(I[484], "Name", "Handle")
+I[484].Name = "Handle"
 I[484].Parent = I[483]
 I[485] = Instance.new("Pose")
-S(I[485], "Name", "Bolt")
+I[485].Name = "Bolt"
 I[485].Parent = I[484]
 I[486] = Instance.new("Pose")
-S(I[486], "Name", "Charging Tube")
+I[486].Name = "Charging Tube"
 I[486].Parent = I[484]
 I[487] = Instance.new("Pose")
-S(I[487], "Name", "Charging Handle")
+I[487].Name = "Charging Handle"
 I[487].Parent = I[484]
 I[488] = Instance.new("IntValue")
-S(I[488], "Name", "Null")
+I[488].Name = "Null"
 I[488].Parent = I[484]
 I[489] = Instance.new("IntValue")
-S(I[489], "Name", "Null")
+I[489].Name = "Null"
 I[489].Parent = I[483]
 I[490] = Instance.new("IntValue")
-S(I[490], "Name", "Null")
+I[490].Name = "Null"
 I[490].Parent = I[481]
 I[491] = Instance.new("Keyframe")
-S(I[491], "Name", "Keyframe")
+I[491].Name = "Keyframe"
 I[491].Parent = I[442]
 I[492] = Instance.new("Pose")
-S(I[492], "Name", "HumanoidRootPart")
+I[492].Name = "HumanoidRootPart"
 I[492].Parent = I[491]
 I[493] = Instance.new("IntValue")
-S(I[493], "Name", "Null")
+I[493].Name = "Null"
 I[493].Parent = I[492]
 I[494] = Instance.new("Pose")
-S(I[494], "Name", "Torso")
+I[494].Name = "Torso"
 I[494].Parent = I[492]
 I[495] = Instance.new("IntValue")
-S(I[495], "Name", "Null")
+I[495].Name = "Null"
 I[495].Parent = I[494]
 I[496] = Instance.new("Pose")
-S(I[496], "Name", "Left Arm")
+I[496].Name = "Left Arm"
 I[496].Parent = I[494]
 I[497] = Instance.new("Pose")
-S(I[497], "Name", "Right Arm")
+I[497].Name = "Right Arm"
 I[497].Parent = I[494]
 I[498] = Instance.new("Keyframe")
-S(I[498], "Name", "Keyframe")
+I[498].Name = "Keyframe"
 I[498].Parent = I[442]
 I[499] = Instance.new("Pose")
-S(I[499], "Name", "HumanoidRootPart")
+I[499].Name = "HumanoidRootPart"
 I[499].Parent = I[498]
 I[500] = Instance.new("IntValue")
-S(I[500], "Name", "Null")
+I[500].Name = "Null"
 I[500].Parent = I[499]
 I[501] = Instance.new("Pose")
-S(I[501], "Name", "Torso")
+I[501].Name = "Torso"
 I[501].Parent = I[499]
 I[502] = Instance.new("IntValue")
-S(I[502], "Name", "Null")
+I[502].Name = "Null"
 I[502].Parent = I[501]
 I[503] = Instance.new("Pose")
-S(I[503], "Name", "Right Arm")
+I[503].Name = "Right Arm"
 I[503].Parent = I[501]
 I[504] = Instance.new("Pose")
-S(I[504], "Name", "Handle")
+I[504].Name = "Handle"
 I[504].Parent = I[503]
 I[505] = Instance.new("IntValue")
-S(I[505], "Name", "Null")
+I[505].Name = "Null"
 I[505].Parent = I[504]
 I[506] = Instance.new("Pose")
-S(I[506], "Name", "Charging Handle")
+I[506].Name = "Charging Handle"
 I[506].Parent = I[504]
 I[507] = Instance.new("Pose")
-S(I[507], "Name", "Left Arm")
+I[507].Name = "Left Arm"
 I[507].Parent = I[501]
 I[508] = Instance.new("Keyframe")
-S(I[508], "Name", "Keyframe")
+I[508].Name = "Keyframe"
 I[508].Parent = I[442]
 I[509] = Instance.new("Pose")
-S(I[509], "Name", "HumanoidRootPart")
+I[509].Name = "HumanoidRootPart"
 I[509].Parent = I[508]
 I[510] = Instance.new("Pose")
-S(I[510], "Name", "Torso")
+I[510].Name = "Torso"
 I[510].Parent = I[509]
 I[511] = Instance.new("Pose")
-S(I[511], "Name", "Right Arm")
+I[511].Name = "Right Arm"
 I[511].Parent = I[510]
 I[512] = Instance.new("Pose")
-S(I[512], "Name", "Handle")
+I[512].Name = "Handle"
 I[512].Parent = I[511]
 I[513] = Instance.new("Pose")
-S(I[513], "Name", "Bolt")
+I[513].Name = "Bolt"
 I[513].Parent = I[512]
 I[514] = Instance.new("Pose")
-S(I[514], "Name", "Charging Tube")
+I[514].Name = "Charging Tube"
 I[514].Parent = I[512]
 I[515] = Instance.new("IntValue")
-S(I[515], "Name", "Null")
+I[515].Name = "Null"
 I[515].Parent = I[512]
 I[516] = Instance.new("IntValue")
-S(I[516], "Name", "Null")
+I[516].Name = "Null"
 I[516].Parent = I[511]
 I[517] = Instance.new("Pose")
-S(I[517], "Name", "Left Arm")
+I[517].Name = "Left Arm"
 I[517].Parent = I[510]
 I[518] = Instance.new("IntValue")
-S(I[518], "Name", "Null")
+I[518].Name = "Null"
 I[518].Parent = I[510]
 I[519] = Instance.new("IntValue")
-S(I[519], "Name", "Null")
+I[519].Name = "Null"
 I[519].Parent = I[509]
 I[520] = Instance.new("KeyframeSequence")
-S(I[520], "Name", "AimShoot3")
+I[520].Name = "AimShoot3"
 I[520].Parent = I[8]
 I[521] = Instance.new("Keyframe")
-S(I[521], "Name", "Keyframe")
+I[521].Name = "Keyframe"
 I[521].Parent = I[520]
 I[522] = Instance.new("Pose")
-S(I[522], "Name", "HumanoidRootPart")
+I[522].Name = "HumanoidRootPart"
 I[522].Parent = I[521]
 I[523] = Instance.new("Pose")
-S(I[523], "Name", "Torso")
+I[523].Name = "Torso"
 I[523].Parent = I[522]
 I[524] = Instance.new("Pose")
-S(I[524], "Name", "Right Arm")
+I[524].Name = "Right Arm"
 I[524].Parent = I[523]
 I[525] = Instance.new("IntValue")
-S(I[525], "Name", "Null")
+I[525].Name = "Null"
 I[525].Parent = I[523]
 I[526] = Instance.new("Pose")
-S(I[526], "Name", "Left Arm")
+I[526].Name = "Left Arm"
 I[526].Parent = I[523]
 I[527] = Instance.new("IntValue")
-S(I[527], "Name", "Null")
+I[527].Name = "Null"
 I[527].Parent = I[522]
 I[528] = Instance.new("Keyframe")
-S(I[528], "Name", "Keyframe")
+I[528].Name = "Keyframe"
 I[528].Parent = I[520]
 I[529] = Instance.new("Pose")
-S(I[529], "Name", "HumanoidRootPart")
+I[529].Name = "HumanoidRootPart"
 I[529].Parent = I[528]
 I[530] = Instance.new("IntValue")
-S(I[530], "Name", "Null")
+I[530].Name = "Null"
 I[530].Parent = I[529]
 I[531] = Instance.new("Pose")
-S(I[531], "Name", "Torso")
+I[531].Name = "Torso"
 I[531].Parent = I[529]
 I[532] = Instance.new("IntValue")
-S(I[532], "Name", "Null")
+I[532].Name = "Null"
 I[532].Parent = I[531]
 I[533] = Instance.new("Pose")
-S(I[533], "Name", "Head")
+I[533].Name = "Head"
 I[533].Parent = I[531]
 I[534] = Instance.new("Keyframe")
-S(I[534], "Name", "Keyframe")
+I[534].Name = "Keyframe"
 I[534].Parent = I[520]
 I[535] = Instance.new("Pose")
-S(I[535], "Name", "HumanoidRootPart")
+I[535].Name = "HumanoidRootPart"
 I[535].Parent = I[534]
 I[536] = Instance.new("IntValue")
-S(I[536], "Name", "Null")
+I[536].Name = "Null"
 I[536].Parent = I[535]
 I[537] = Instance.new("Pose")
-S(I[537], "Name", "Torso")
+I[537].Name = "Torso"
 I[537].Parent = I[535]
 I[538] = Instance.new("IntValue")
-S(I[538], "Name", "Null")
+I[538].Name = "Null"
 I[538].Parent = I[537]
 I[539] = Instance.new("Pose")
-S(I[539], "Name", "Right Arm")
+I[539].Name = "Right Arm"
 I[539].Parent = I[537]
 I[540] = Instance.new("Pose")
-S(I[540], "Name", "Left Arm")
+I[540].Name = "Left Arm"
 I[540].Parent = I[537]
 I[541] = Instance.new("Keyframe")
-S(I[541], "Name", "Keyframe")
+I[541].Name = "Keyframe"
 I[541].Parent = I[520]
 I[542] = Instance.new("Pose")
-S(I[542], "Name", "HumanoidRootPart")
+I[542].Name = "HumanoidRootPart"
 I[542].Parent = I[541]
 I[543] = Instance.new("IntValue")
-S(I[543], "Name", "Null")
+I[543].Name = "Null"
 I[543].Parent = I[542]
 I[544] = Instance.new("Pose")
-S(I[544], "Name", "Torso")
+I[544].Name = "Torso"
 I[544].Parent = I[542]
 I[545] = Instance.new("IntValue")
-S(I[545], "Name", "Null")
+I[545].Name = "Null"
 I[545].Parent = I[544]
 I[546] = Instance.new("Pose")
-S(I[546], "Name", "Right Arm")
+I[546].Name = "Right Arm"
 I[546].Parent = I[544]
 I[547] = Instance.new("Pose")
-S(I[547], "Name", "Handle")
+I[547].Name = "Handle"
 I[547].Parent = I[546]
 I[548] = Instance.new("IntValue")
-S(I[548], "Name", "Null")
+I[548].Name = "Null"
 I[548].Parent = I[547]
 I[549] = Instance.new("Pose")
-S(I[549], "Name", "Bolt")
+I[549].Name = "Bolt"
 I[549].Parent = I[547]
 I[550] = Instance.new("Pose")
-S(I[550], "Name", "Left Arm")
+I[550].Name = "Left Arm"
 I[550].Parent = I[544]
 I[551] = Instance.new("Keyframe")
-S(I[551], "Name", "Keyframe")
+I[551].Name = "Keyframe"
 I[551].Parent = I[520]
 I[552] = Instance.new("Pose")
-S(I[552], "Name", "HumanoidRootPart")
+I[552].Name = "HumanoidRootPart"
 I[552].Parent = I[551]
 I[553] = Instance.new("IntValue")
-S(I[553], "Name", "Null")
+I[553].Name = "Null"
 I[553].Parent = I[552]
 I[554] = Instance.new("Pose")
-S(I[554], "Name", "Torso")
+I[554].Name = "Torso"
 I[554].Parent = I[552]
 I[555] = Instance.new("IntValue")
-S(I[555], "Name", "Null")
+I[555].Name = "Null"
 I[555].Parent = I[554]
 I[556] = Instance.new("Pose")
-S(I[556], "Name", "Right Arm")
+I[556].Name = "Right Arm"
 I[556].Parent = I[554]
 I[557] = Instance.new("Pose")
-S(I[557], "Name", "Handle")
+I[557].Name = "Handle"
 I[557].Parent = I[556]
 I[558] = Instance.new("IntValue")
-S(I[558], "Name", "Null")
+I[558].Name = "Null"
 I[558].Parent = I[557]
 I[559] = Instance.new("Pose")
-S(I[559], "Name", "Bolt")
+I[559].Name = "Bolt"
 I[559].Parent = I[557]
 I[560] = Instance.new("Pose")
-S(I[560], "Name", "Left Arm")
+I[560].Name = "Left Arm"
 I[560].Parent = I[554]
 I[561] = Instance.new("Pose")
-S(I[561], "Name", "Head")
+I[561].Name = "Head"
 I[561].Parent = I[554]
 I[562] = Instance.new("KeyframeSequence")
-S(I[562], "Name", "Jam")
+I[562].Name = "Jam"
 I[562].Parent = I[8]
 I[563] = Instance.new("Keyframe")
-S(I[563], "Name", "Keyframe")
+I[563].Name = "Keyframe"
 I[563].Parent = I[562]
 I[564] = Instance.new("Pose")
-S(I[564], "Name", "HumanoidRootPart")
+I[564].Name = "HumanoidRootPart"
 I[564].Parent = I[563]
 I[565] = Instance.new("IntValue")
-S(I[565], "Name", "Null")
+I[565].Name = "Null"
 I[565].Parent = I[564]
 I[566] = Instance.new("Pose")
-S(I[566], "Name", "Torso")
+I[566].Name = "Torso"
 I[566].Parent = I[564]
 I[567] = Instance.new("IntValue")
-S(I[567], "Name", "Null")
+I[567].Name = "Null"
 I[567].Parent = I[566]
 I[568] = Instance.new("Pose")
-S(I[568], "Name", "Left Arm")
+I[568].Name = "Left Arm"
 I[568].Parent = I[566]
 I[569] = Instance.new("Pose")
-S(I[569], "Name", "Right Arm")
+I[569].Name = "Right Arm"
 I[569].Parent = I[566]
 I[570] = Instance.new("KeyframeSequence")
-S(I[570], "Name", "Equip")
+I[570].Name = "Equip"
 I[570].Parent = I[8]
 I[571] = Instance.new("Keyframe")
-S(I[571], "Name", "Keyframe")
+I[571].Name = "Keyframe"
 I[571].Parent = I[570]
 I[572] = Instance.new("Pose")
-S(I[572], "Name", "HumanoidRootPart")
+I[572].Name = "HumanoidRootPart"
 I[572].Parent = I[571]
 I[573] = Instance.new("IntValue")
-S(I[573], "Name", "Null")
+I[573].Name = "Null"
 I[573].Parent = I[572]
 I[574] = Instance.new("Pose")
-S(I[574], "Name", "Torso")
+I[574].Name = "Torso"
 I[574].Parent = I[572]
 I[575] = Instance.new("IntValue")
-S(I[575], "Name", "Null")
+I[575].Name = "Null"
 I[575].Parent = I[574]
 I[576] = Instance.new("Pose")
-S(I[576], "Name", "Left Arm")
+I[576].Name = "Left Arm"
 I[576].Parent = I[574]
 I[577] = Instance.new("Pose")
-S(I[577], "Name", "Right Arm")
+I[577].Name = "Right Arm"
 I[577].Parent = I[574]
 I[578] = Instance.new("Pose")
-S(I[578], "Name", "Handle")
+I[578].Name = "Handle"
 I[578].Parent = I[577]
 I[579] = Instance.new("Keyframe")
-S(I[579], "Name", "Keyframe")
+I[579].Name = "Keyframe"
 I[579].Parent = I[570]
 I[580] = Instance.new("Pose")
-S(I[580], "Name", "HumanoidRootPart")
+I[580].Name = "HumanoidRootPart"
 I[580].Parent = I[579]
 I[581] = Instance.new("IntValue")
-S(I[581], "Name", "Null")
+I[581].Name = "Null"
 I[581].Parent = I[580]
 I[582] = Instance.new("Pose")
-S(I[582], "Name", "Torso")
+I[582].Name = "Torso"
 I[582].Parent = I[580]
 I[583] = Instance.new("Pose")
-S(I[583], "Name", "Right Arm")
+I[583].Name = "Right Arm"
 I[583].Parent = I[582]
 I[584] = Instance.new("Pose")
-S(I[584], "Name", "Handle")
+I[584].Name = "Handle"
 I[584].Parent = I[583]
 I[585] = Instance.new("IntValue")
-S(I[585], "Name", "Null")
+I[585].Name = "Null"
 I[585].Parent = I[582]
 I[586] = Instance.new("Pose")
-S(I[586], "Name", "Left Arm")
+I[586].Name = "Left Arm"
 I[586].Parent = I[582]
 I[587] = Instance.new("Keyframe")
-S(I[587], "Name", "Keyframe")
+I[587].Name = "Keyframe"
 I[587].Parent = I[570]
 I[588] = Instance.new("Pose")
-S(I[588], "Name", "HumanoidRootPart")
+I[588].Name = "HumanoidRootPart"
 I[588].Parent = I[587]
 I[589] = Instance.new("IntValue")
-S(I[589], "Name", "Null")
+I[589].Name = "Null"
 I[589].Parent = I[588]
 I[590] = Instance.new("Pose")
-S(I[590], "Name", "Torso")
+I[590].Name = "Torso"
 I[590].Parent = I[588]
 I[591] = Instance.new("Pose")
-S(I[591], "Name", "Left Arm")
+I[591].Name = "Left Arm"
 I[591].Parent = I[590]
 I[592] = Instance.new("IntValue")
-S(I[592], "Name", "Null")
+I[592].Name = "Null"
 I[592].Parent = I[590]
 I[593] = Instance.new("Pose")
-S(I[593], "Name", "Right Arm")
+I[593].Name = "Right Arm"
 I[593].Parent = I[590]
 I[594] = Instance.new("Pose")
-S(I[594], "Name", "Handle")
+I[594].Name = "Handle"
 I[594].Parent = I[593]
 I[595] = Instance.new("Keyframe")
-S(I[595], "Name", "Keyframe")
+I[595].Name = "Keyframe"
 I[595].Parent = I[570]
 I[596] = Instance.new("Pose")
-S(I[596], "Name", "HumanoidRootPart")
+I[596].Name = "HumanoidRootPart"
 I[596].Parent = I[595]
 I[597] = Instance.new("IntValue")
-S(I[597], "Name", "Null")
+I[597].Name = "Null"
 I[597].Parent = I[596]
 I[598] = Instance.new("Pose")
-S(I[598], "Name", "Torso")
+I[598].Name = "Torso"
 I[598].Parent = I[596]
 I[599] = Instance.new("IntValue")
-S(I[599], "Name", "Null")
+I[599].Name = "Null"
 I[599].Parent = I[598]
 I[600] = Instance.new("Pose")
-S(I[600], "Name", "Right Arm")
+I[600].Name = "Right Arm"
 I[600].Parent = I[598]
 I[601] = Instance.new("IntValue")
-S(I[601], "Name", "Null")
+I[601].Name = "Null"
 I[601].Parent = I[600]
 I[602] = Instance.new("Pose")
-S(I[602], "Name", "Handle")
+I[602].Name = "Handle"
 I[602].Parent = I[600]
 I[603] = Instance.new("Keyframe")
-S(I[603], "Name", "Keyframe")
+I[603].Name = "Keyframe"
 I[603].Parent = I[570]
 I[604] = Instance.new("Pose")
-S(I[604], "Name", "HumanoidRootPart")
+I[604].Name = "HumanoidRootPart"
 I[604].Parent = I[603]
 I[605] = Instance.new("IntValue")
-S(I[605], "Name", "Null")
+I[605].Name = "Null"
 I[605].Parent = I[604]
 I[606] = Instance.new("Pose")
-S(I[606], "Name", "Torso")
+I[606].Name = "Torso"
 I[606].Parent = I[604]
 I[607] = Instance.new("IntValue")
-S(I[607], "Name", "Null")
+I[607].Name = "Null"
 I[607].Parent = I[606]
 I[608] = Instance.new("Pose")
-S(I[608], "Name", "Left Arm")
+I[608].Name = "Left Arm"
 I[608].Parent = I[606]
 I[609] = Instance.new("LocalScript")
-S(I[609], "Name", "Shoot")
-S(I[609], "Source", [[
+I[609].Name = "Shoot"
+I[609].Source = [[
 -- CLIENT (LocalScript inside the gun Tool)
 -- Animations are played by the SERVER script (CFrame lerps on joint C0), not AnimationTracks.
 -- This script only tells the server what to play.
@@ -3883,84 +3875,84 @@ gun.Unequipped:Connect(function()
 	hideCrosshair()
 	UIS.MouseIconEnabled = true
 	stopAllAnimations()
-end)]])
+end)]]
 I[609].Parent = I[1]
 I[610] = Instance.new("Folder")
-S(I[610], "Name", "GunParts")
+I[610].Name = "GunParts"
 I[610].Parent = I[1]
 I[611] = Instance.new("Part")
-S(I[611], "Name", "DustPart")
-S(I[611], "CanCollide", false)
-S(I[611], "CanTouch", false)
-S(I[611], "CanQuery", false)
-S(I[611], "Transparency", 1)
-S(I[611], "Material", Enum.Material.SmoothPlastic)
-S(I[611], "Size", Vector3.new(0.224999994, 0.224999994, 0.224999994))
-S(I[611], "CFrame", CFrame.new(222.9395905, 0.767541945, -79.38768005, -1.352134632e-06, 1.237156084e-06, -1, 6.802471262e-07, 1, 8.120767234e-06, 1, 1.310208518e-06, 9.42358156e-07))
+I[611].Name = "DustPart"
+I[611].CanCollide = false
+I[611].CanTouch = false
+I[611].CanQuery = false
+I[611].Transparency = 1
+I[611].Material = Enum.Material.SmoothPlastic
+I[611].Size = Vector3.new(0.224999994, 0.224999994, 0.224999994)
+I[611].CFrame = CFrame.new(222.9395905, 0.767541945, -79.38768005, -1.352134632e-06, 1.237156084e-06, -1, 6.802471262e-07, 1, 8.120767234e-06, 1, 1.310208518e-06, 9.42358156e-07)
 I[611].Parent = I[610]
 I[612] = Instance.new("Sound")
-S(I[612], "Name", "DustSound")
-S(I[612], "SoundId", "rbxassetid://4427236368")
-S(I[612], "Volume", 3.516000032)
+I[612].Name = "DustSound"
+I[612].SoundId = "rbxassetid://4427236368"
+I[612].Volume = 3.516000032
 I[612].Parent = I[611]
 I[613] = Instance.new("ParticleEmitter")
-S(I[613], "Name", "ParticleEmitter")
-S(I[613], "Texture", "rbxassetid://5428256346")
-S(I[613], "Rate", 8)
-S(I[613], "Lifetime", NumberRange.new(0.25, 0.5))
-S(I[613], "Speed", NumberRange.new(7, 7))
-S(I[613], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 1.200000048, 0), NumberSequenceKeypoint.new(1, 1.200000048, 0)}))
-S(I[613], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(0.3294117749, 0.3294117749, 0.3294117749)), ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1))}))
-S(I[613], "Transparency", NumberSequence.new({NumberSequenceKeypoint.new(0, 0.5, 0), NumberSequenceKeypoint.new(1, 0.5, 0)}))
-S(I[613], "SpreadAngle", Vector2.new(34, 54))
-S(I[613], "Enabled", false)
+I[613].Name = "ParticleEmitter"
+I[613].Texture = "rbxassetid://5428256346"
+I[613].Rate = 8
+I[613].Lifetime = NumberRange.new(0.25, 0.5)
+I[613].Speed = NumberRange.new(7, 7)
+I[613].Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 1.200000048, 0), NumberSequenceKeypoint.new(1, 1.200000048, 0)})
+I[613].Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(0.3294117749, 0.3294117749, 0.3294117749)), ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1))})
+I[613].Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.5, 0), NumberSequenceKeypoint.new(1, 0.5, 0)})
+I[613].SpreadAngle = Vector2.new(34, 54)
+I[613].Enabled = false
 I[613].Parent = I[611]
 I[614] = Instance.new("Part")
-S(I[614], "Name", "BulletHolePart")
-S(I[614], "CanCollide", false)
-S(I[614], "CanTouch", false)
-S(I[614], "CanQuery", false)
-S(I[614], "Transparency", 1)
-S(I[614], "Material", Enum.Material.SmoothPlastic)
-S(I[614], "Size", Vector3.new(0.1530672908, 0.1530672908, 0.001000000047))
-S(I[614], "CFrame", CFrame.new(222.6871643, 0.938877821, -79.37548828, -1.337458002e-06, -4.012463705e-06, -1, 1.160239776e-06, 1, 2.871143806e-06, 1, 8.302175729e-07, 9.570262591e-07))
+I[614].Name = "BulletHolePart"
+I[614].CanCollide = false
+I[614].CanTouch = false
+I[614].CanQuery = false
+I[614].Transparency = 1
+I[614].Material = Enum.Material.SmoothPlastic
+I[614].Size = Vector3.new(0.1530672908, 0.1530672908, 0.001000000047)
+I[614].CFrame = CFrame.new(222.6871643, 0.938877821, -79.37548828, -1.337458002e-06, -4.012463705e-06, -1, 1.160239776e-06, 1, 2.871143806e-06, 1, 8.302175729e-07, 9.570262591e-07)
 I[614].Parent = I[610]
 I[615] = Instance.new("MeshPart")
-S(I[615], "Name", "Shell762U")
-S(I[615], "Transparency", 1)
-S(I[615], "Material", Enum.Material.Metal)
-S(I[615], "Color", Color3.new(0.9725490212, 0.850980401, 0.4274509847))
-S(I[615], "Size", Vector3.new(0.04101096839, 0.1697901785, 0.04101096839))
-S(I[615], "CFrame", CFrame.new(222.9398956, 0.9716976881, -79.39332581, 2.294487558e-06, -1, -2.273736754e-13, -1.990460078e-06, 6.883604328e-06, 1, -1, 1.47722546e-14, 0))
-S(I[615], "MeshId", "rbxassetid://4832358064")
+I[615].Name = "Shell762U"
+I[615].Transparency = 1
+I[615].Material = Enum.Material.Metal
+I[615].Color = Color3.new(0.9725490212, 0.850980401, 0.4274509847)
+I[615].Size = Vector3.new(0.04101096839, 0.1697901785, 0.04101096839)
+I[615].CFrame = CFrame.new(222.9398956, 0.9716976881, -79.39332581, 2.294487558e-06, -1, -2.273736754e-13, -1.990460078e-06, 6.883604328e-06, 1, -1, 1.47722546e-14, 0)
+I[615].MeshId = "rbxassetid://4832358064"
 I[615].Parent = I[610]
 I[616] = Instance.new("Sound")
-S(I[616], "Name", "Sound2")
-S(I[616], "SoundId", "rbxassetid://248866453")
-S(I[616], "Volume", 5)
-S(I[616], "PlaybackSpeed", 1.200000048)
-S(I[616], "RollOffMinDistance", 1)
-S(I[616], "RollOffMaxDistance", 8)
+I[616].Name = "Sound2"
+I[616].SoundId = "rbxassetid://248866453"
+I[616].Volume = 5
+I[616].PlaybackSpeed = 1.200000048
+I[616].RollOffMinDistance = 1
+I[616].RollOffMaxDistance = 8
 I[616].Parent = I[615]
 I[617] = Instance.new("Sound")
-S(I[617], "Name", "Sound")
-S(I[617], "SoundId", "rbxassetid://248866453")
-S(I[617], "Volume", 5)
-S(I[617], "RollOffMinDistance", 1)
-S(I[617], "RollOffMaxDistance", 8)
+I[617].Name = "Sound"
+I[617].SoundId = "rbxassetid://248866453"
+I[617].Volume = 5
+I[617].RollOffMinDistance = 1
+I[617].RollOffMaxDistance = 8
 I[617].Parent = I[615]
 I[618] = Instance.new("Sound")
-S(I[618], "Name", "Sound1")
-S(I[618], "SoundId", "rbxassetid://248866453")
-S(I[618], "Volume", 5)
-S(I[618], "PlaybackSpeed", 1.5)
-S(I[618], "RollOffMinDistance", 1)
-S(I[618], "RollOffMaxDistance", 8)
+I[618].Name = "Sound1"
+I[618].SoundId = "rbxassetid://248866453"
+I[618].Volume = 5
+I[618].PlaybackSpeed = 1.5
+I[618].RollOffMinDistance = 1
+I[618].RollOffMaxDistance = 8
 I[618].Parent = I[615]
 I[619] = Instance.new("Script")
-S(I[619], "Name", "Script")
-S(I[619], "Disabled", true)
-S(I[619], "Source", [[
+I[619].Name = "Script"
+I[619].Disabled = true
+I[619].Source = [[
 script.Parent.Touched:Connect(function(hit)
 	if hit.Name ~= "Chamber" then
 	lol = math.random(1,3)
@@ -3975,504 +3967,492 @@ script.Parent.Touched:Connect(function(hit)
 	wait(5)
 	script.Parent:Destroy()
 	end
-end)]])
+end)]]
 I[619].Parent = I[615]
 I[620] = Instance.new("BillboardGui")
-S(I[620], "Name", "PointGui")
+I[620].Name = "PointGui"
 I[620].Parent = I[1]
 I[621] = Instance.new("TextLabel")
-S(I[621], "Name", "PointLbl")
+I[621].Name = "PointLbl"
 I[621].Parent = I[620]
 I[622] = Instance.new("Part")
-S(I[622], "Name", "Handle")
-S(I[622], "CanCollide", false)
-S(I[622], "CanTouch", false)
-S(I[622], "CanQuery", false)
-S(I[622], "Transparency", 1)
-S(I[622], "Material", Enum.Material.SmoothPlastic)
-S(I[622], "Color", Color3.new(0, 0, 0))
-S(I[622], "Size", Vector3.new(0.2133539766, 0.158969596, 0.4350747168))
-S(I[622], "CFrame", CFrame.new(222.5910797, 0.2175403833, -79.35728455, 1, 1.147242074e-06, -3.441803983e-06, -3.441803983e-06, -9.952281061e-07, 1, -1.147242074e-06, -1, 9.952279925e-07))
+I[622].Name = "Handle"
+I[622].CanCollide = false
+I[622].CanTouch = false
+I[622].CanQuery = false
+I[622].Transparency = 1
+I[622].Material = Enum.Material.SmoothPlastic
+I[622].Color = Color3.new(0, 0, 0)
+I[622].Size = Vector3.new(0.2133539766, 0.158969596, 0.4350747168)
+I[622].CFrame = CFrame.new(222.5910797, 0.2175403833, -79.35728455, 1, 1.147242074e-06, -3.441803983e-06, -3.441803983e-06, -9.952281061e-07, 1, -1.147242074e-06, -1, 9.952279925e-07)
 I[622].Parent = I[1]
 I[623] = Instance.new("Weld")
-S(I[623], "Name", "Gas Tube")
-S(I[623], "C0", CFrame.new(-1.463439941, 0.02017211914, 0.8655703068, 1, -2.280467015e-08, -7.601556717e-09, 7.601556717e-09, -6.594332636e-09, -1, -2.280467015e-08, 1, 6.594332636e-09))
+I[623].Name = "Gas Tube"
+I[623].C0 = CFrame.new(-1.463439941, 0.02017211914, 0.8655703068, 1, -2.280467015e-08, -7.601556717e-09, 7.601556717e-09, -6.594332636e-09, -1, -2.280467015e-08, 1, 6.594332636e-09)
 I[623].Parent = I[622]
 I[624] = Instance.new("Weld")
-S(I[624], "Name", "MuzzleFlash")
-S(I[624], "C0", CFrame.new(-2.838592529, 0.03448486328, 0.7748138905, 1, 3.19197643e-05, -1.818989404e-12, 1.819039927e-12, -1.580843963e-12, -1, -3.19197643e-05, 1, 1.58087432e-12))
+I[624].Name = "MuzzleFlash"
+I[624].C0 = CFrame.new(-2.838592529, 0.03448486328, 0.7748138905, 1, 3.19197643e-05, -1.818989404e-12, 1.819039927e-12, -1.580843963e-12, -1, -3.19197643e-05, 1, 1.58087432e-12)
 I[624].Parent = I[622]
 I[625] = Instance.new("Weld")
-S(I[625], "Name", "Trigger")
-S(I[625], "C0", CFrame.new(-0.2466125488, 0.03479003906, 0.5347602367, 1, -1.582520781e-10, -5.27506927e-11, 5.27506927e-11, -4.576110324e-11, -1, -1.582520781e-10, 1, 4.576108936e-11))
+I[625].Name = "Trigger"
+I[625].C0 = CFrame.new(-0.2466125488, 0.03479003906, 0.5347602367, 1, -1.582520781e-10, -5.27506927e-11, 5.27506927e-11, -4.576110324e-11, -1, -1.582520781e-10, 1, 4.576108936e-11)
 I[625].Parent = I[622]
 I[626] = Instance.new("Weld")
-S(I[626], "Name", "Barrel")
-S(I[626], "C0", CFrame.new(-1.63961792, 0.03475952148, 0.7669322491, 1, -3.172135621e-08, -1.05737854e-08, 1.05737854e-08, -9.172733684e-09, -1, -3.172135621e-08, 1, 9.172733684e-09))
+I[626].Name = "Barrel"
+I[626].C0 = CFrame.new(-1.63961792, 0.03475952148, 0.7669322491, 1, -3.172135621e-08, -1.05737854e-08, 1.05737854e-08, -9.172733684e-09, -1, -3.172135621e-08, 1, 9.172733684e-09)
 I[626].Parent = I[622]
 I[627] = Instance.new("Sound")
-S(I[627], "Name", "GunShot")
-S(I[627], "SoundId", "rbxassetid://74569750894589")
-S(I[627], "Volume", 10)
-S(I[627], "RollOffMinDistance", 14)
-S(I[627], "RollOffMaxDistance", 425)
+I[627].Name = "GunShot"
+I[627].SoundId = "rbxassetid://74569750894589"
+I[627].Volume = 10
+I[627].RollOffMinDistance = 14
+I[627].RollOffMaxDistance = 425
 I[627].Parent = I[622]
 I[628] = Instance.new("Weld")
-S(I[628], "Name", "Magazine Release")
-S(I[628], "C0", CFrame.new(-0.4634399414, 0.03479003906, 0.5549314022, 1, -2.919477993e-09, -9.731593309e-10, 9.731593309e-10, -8.442133659e-10, -1, -2.919477993e-09, 1, 8.442133104e-10))
+I[628].Name = "Magazine Release"
+I[628].C0 = CFrame.new(-0.4634399414, 0.03479003906, 0.5549314022, 1, -2.919477993e-09, -9.731593309e-10, 9.731593309e-10, -8.442133659e-10, -1, -2.919477993e-09, 1, 8.442133104e-10)
 I[628].Parent = I[622]
 I[629] = Instance.new("Sound")
-S(I[629], "Name", "BoltSound1")
-S(I[629], "SoundId", "rbxassetid://108421516654687")
-S(I[629], "Volume", 1.299999952)
-S(I[629], "RollOffMinDistance", 1)
-S(I[629], "RollOffMaxDistance", 75)
+I[629].Name = "BoltSound1"
+I[629].SoundId = "rbxassetid://108421516654687"
+I[629].Volume = 1.299999952
+I[629].RollOffMinDistance = 1
+I[629].RollOffMaxDistance = 75
 I[629].Parent = I[622]
 I[630] = Instance.new("Weld")
-S(I[630], "Name", "Magazine Catch")
-S(I[630], "C0", CFrame.new(-0.4875793457, 0.03662109375, 0.6347901821, 1, -3.432433004e-09, -1.144144335e-09, 1.144144335e-09, -9.925423816e-10, -1, -3.432433004e-09, 1, 9.925423816e-10))
+I[630].Name = "Magazine Catch"
+I[630].C0 = CFrame.new(-0.4875793457, 0.03662109375, 0.6347901821, 1, -3.432433004e-09, -1.144144335e-09, 1.144144335e-09, -9.925423816e-10, -1, -3.432433004e-09, 1, 9.925423816e-10)
 I[630].Parent = I[622]
 I[631] = Instance.new("Sound")
-S(I[631], "Name", "MagInSound")
-S(I[631], "SoundId", "rbxassetid://74257804143410")
-S(I[631], "Volume", 1.299999952)
-S(I[631], "RollOffMinDistance", 1)
-S(I[631], "RollOffMaxDistance", 55)
+I[631].Name = "MagInSound"
+I[631].SoundId = "rbxassetid://74257804143410"
+I[631].Volume = 1.299999952
+I[631].RollOffMinDistance = 1
+I[631].RollOffMaxDistance = 55
 I[631].Parent = I[622]
 I[632] = Instance.new("Motor6D")
-S(I[632], "Name", "Mag")
-S(I[632], "C0", CFrame.new(-0.6422424316, 0.03475952148, 0.4623572826, 1, -5.456968211e-12, -1.818989404e-12, 1.818989404e-12, -1.577973863e-12, -1, -5.456968211e-12, 1, 1.577963888e-12))
+I[632].Name = "Mag"
+I[632].C0 = CFrame.new(-0.6422424316, 0.03475952148, 0.4623572826, 1, -5.456968211e-12, -1.818989404e-12, 1.818989404e-12, -1.577973863e-12, -1, -5.456968211e-12, 1, 1.577963888e-12)
 I[632].Parent = I[622]
 I[633] = Instance.new("Weld")
-S(I[633], "Name", "Barrel")
-S(I[633], "C0", CFrame.new(-2.563354492, 0.03594970703, 0.7700827122, -1.931195948e-05, -1.364574018e-05, -1, -1, -5.672101179e-05, 1.931273255e-05, -5.672127372e-05, 1, -1.364464333e-05))
+I[633].Name = "Barrel"
+I[633].C0 = CFrame.new(-2.563354492, 0.03594970703, 0.7700827122, -1.931195948e-05, -1.364574018e-05, -1, -1, -5.672101179e-05, 1.931273255e-05, -5.672127372e-05, 1, -1.364464333e-05)
 I[633].Parent = I[622]
 I[634] = Instance.new("Weld")
-S(I[634], "Name", "Lower Receiver")
-S(I[634], "C0", CFrame.new(-0.1172790527, 0.03607177734, 0.5701310635, 1, -4.458343028e-09, -1.486114343e-09, 1.486114343e-09, -1.289200635e-09, -1, -4.458343028e-09, 1, 1.289200635e-09))
+I[634].Name = "Lower Receiver"
+I[634].C0 = CFrame.new(-0.1172790527, 0.03607177734, 0.5701310635, 1, -4.458343028e-09, -1.486114343e-09, 1.486114343e-09, -1.289200635e-09, -1, -4.458343028e-09, 1, 1.289200635e-09)
 I[634].Parent = I[622]
 I[635] = Instance.new("Motor6D")
-S(I[635], "Name", "Bolt")
-S(I[635], "C0", CFrame.new(-0.9177246094, 0.03500366211, 0.8137843609, 1, -3.819877747e-11, -1.273292582e-11, 1.273292582e-11, -1.104578755e-11, -1, -3.819877747e-11, 1, 1.104577714e-11))
+I[635].Name = "Bolt"
+I[635].C0 = CFrame.new(-0.9177246094, 0.03500366211, 0.8137843609, 1, -3.819877747e-11, -1.273292582e-11, 1.273292582e-11, -1.104578755e-11, -1, -3.819877747e-11, 1, 1.104577714e-11)
 I[635].Parent = I[622]
 I[636] = Instance.new("Sound")
-S(I[636], "Name", "MagOutSound")
-S(I[636], "SoundId", "rbxassetid://119091719180341")
-S(I[636], "Volume", 1.299999952)
-S(I[636], "RollOffMinDistance", 1)
-S(I[636], "RollOffMaxDistance", 55)
+I[636].Name = "MagOutSound"
+I[636].SoundId = "rbxassetid://119091719180341"
+I[636].Volume = 1.299999952
+I[636].RollOffMinDistance = 1
+I[636].RollOffMaxDistance = 55
 I[636].Parent = I[622]
 I[637] = Instance.new("Weld")
-S(I[637], "Name", "Rear Sight")
-S(I[637], "C0", CFrame.new(0.005706787109, 0.0339050293, 0.9447844028, 1, -1.380612957e-09, -4.602043191e-10, 4.602043191e-10, -3.992261244e-10, -1, -1.380612957e-09, 1, 3.992261244e-10))
+I[637].Name = "Rear Sight"
+I[637].C0 = CFrame.new(0.005706787109, 0.0339050293, 0.9447844028, 1, -1.380612957e-09, -4.602043191e-10, 4.602043191e-10, -3.992261244e-10, -1, -1.380612957e-09, 1, 3.992261244e-10)
 I[637].Parent = I[622]
 I[638] = Instance.new("Weld")
-S(I[638], "Name", "Stock")
-S(I[638], "C0", CFrame.new(0.6634216309, 0.03475952148, 0.6451313496, 1, -2.564775059e-10, -8.549250197e-11, 8.549250197e-11, -7.416454256e-11, -1, -2.564775059e-10, 1, 7.416452869e-11))
+I[638].Name = "Stock"
+I[638].C0 = CFrame.new(0.6634216309, 0.03475952148, 0.6451313496, 1, -2.564775059e-10, -8.549250197e-11, 8.549250197e-11, -7.416454256e-11, -1, -2.564775059e-10, 1, 7.416452869e-11)
 I[638].Parent = I[622]
 I[639] = Instance.new("Sound")
-S(I[639], "Name", "GunShotFar")
-S(I[639], "SoundId", "rbxassetid://88883241859623")
-S(I[639], "Volume", 10)
-S(I[639], "RollOffMinDistance", 425)
-S(I[639], "RollOffMaxDistance", 3755)
+I[639].Name = "GunShotFar"
+I[639].SoundId = "rbxassetid://88883241859623"
+I[639].Volume = 10
+I[639].RollOffMinDistance = 425
+I[639].RollOffMaxDistance = 3755
 I[639].Parent = I[622]
 I[640] = Instance.new("Weld")
-S(I[640], "Name", "DustPart")
-S(I[640], "C0", CFrame.new(0.3485107422, 0.03039550781, 0.5500028133, -2.048936665e-07, 4.678960522e-06, -1, -1, -3.149858401e-07, 2.048885506e-07, -3.149816905e-07, 1, 4.678963251e-06))
+I[640].Name = "DustPart"
+I[640].C0 = CFrame.new(0.3485107422, 0.03039550781, 0.5500028133, -2.048936665e-07, 4.678960522e-06, -1, -1, -3.149858401e-07, 2.048885506e-07, -3.149816905e-07, 1, 4.678963251e-06)
 I[640].Parent = I[622]
 I[641] = Instance.new("Weld")
-S(I[641], "Name", "Handguard")
-S(I[641], "C0", CFrame.new(-1.491088867, 0.03454589844, 0.7680022717, 1, -1.38879841e-08, -4.629328032e-09, 4.629328032e-09, -4.015931143e-09, -1, -1.38879841e-08, 1, 4.015931143e-09))
+I[641].Name = "Handguard"
+I[641].C0 = CFrame.new(-1.491088867, 0.03454589844, 0.7680022717, 1, -1.38879841e-08, -4.629328032e-09, 4.629328032e-09, -4.015931143e-09, -1, -1.38879841e-08, 1, 4.015931143e-09)
 I[641].Parent = I[622]
 I[642] = Instance.new("Sound")
-S(I[642], "Name", "FireMode")
-S(I[642], "SoundId", "rbxassetid://8553570529")
-S(I[642], "Volume", 3)
-S(I[642], "RollOffMinDistance", 1)
-S(I[642], "RollOffMaxDistance", 55)
+I[642].Name = "FireMode"
+I[642].SoundId = "rbxassetid://8553570529"
+I[642].Volume = 3
+I[642].RollOffMinDistance = 1
+I[642].RollOffMaxDistance = 55
 I[642].Parent = I[622]
 I[643] = Instance.new("Weld")
-S(I[643], "Name", "Selector")
-S(I[643], "C0", CFrame.new(-0.1640319824, 0.02258300781, 0.6669113636, 1, -8.676579455e-10, -2.892193152e-10, 2.892193152e-10, -2.508970531e-10, -1, -8.676579455e-10, 1, 2.508970531e-10))
+I[643].Name = "Selector"
+I[643].C0 = CFrame.new(-0.1640319824, 0.02258300781, 0.6669113636, 1, -8.676579455e-10, -2.892193152e-10, 2.892193152e-10, -2.508970531e-10, -1, -8.676579455e-10, 1, 2.508970531e-10)
 I[643].Parent = I[622]
 I[644] = Instance.new("Weld")
-S(I[644], "Name", "Pistol Grip")
-S(I[644], "C0", CFrame.new(-0.03576660156, 0.03475952148, 0.4398672581, 1, -1.893567969e-09, -6.31189323e-10, 6.31189323e-10, -5.475552234e-10, -1, -1.893567969e-09, 1, 5.475551679e-10))
+I[644].Name = "Pistol Grip"
+I[644].C0 = CFrame.new(-0.03576660156, 0.03475952148, 0.4398672581, 1, -1.893567969e-09, -6.31189323e-10, 6.31189323e-10, -5.475552234e-10, -1, -1.893567969e-09, 1, 5.475551679e-10)
 I[644].Parent = I[622]
 I[645] = Instance.new("Sound")
-S(I[645], "Name", "Equip")
-S(I[645], "SoundId", "rbxassetid://152206246")
-S(I[645], "Volume", 0.4300000072)
-S(I[645], "RollOffMinDistance", 1)
-S(I[645], "RollOffMaxDistance", 43)
+I[645].Name = "Equip"
+I[645].SoundId = "rbxassetid://152206246"
+I[645].Volume = 0.4300000072
+I[645].RollOffMinDistance = 1
+I[645].RollOffMaxDistance = 43
 I[645].Parent = I[622]
 I[646] = Instance.new("Weld")
-S(I[646], "Name", "BulletHolePart")
-S(I[646], "C0", CFrame.new(0.09609222412, 0.01820373535, 0.7213377953, -1.902153883e-07, -5.706600064e-07, -1, -1, 1.650110875e-07, 1.902152746e-07, 1.650109738e-07, 1, -5.706600632e-07))
+I[646].Name = "BulletHolePart"
+I[646].C0 = CFrame.new(0.09609222412, 0.01820373535, 0.7213377953, -1.902153883e-07, -5.706600064e-07, -1, -1, 1.650110875e-07, 1.902152746e-07, 1.650109738e-07, 1, -5.706600632e-07)
 I[646].Parent = I[622]
 I[647] = Instance.new("Motor6D")
-S(I[647], "Name", "Charging Tube")
-S(I[647], "C0", CFrame.new(-1.497589111, 0.03479003906, 0.8619663715, 1, -1.637090463e-11, -5.456968211e-12, 5.456968211e-12, -4.733911613e-12, -1, -1.637090463e-11, 1, 4.733901639e-12))
+I[647].Name = "Charging Tube"
+I[647].C0 = CFrame.new(-1.497589111, 0.03479003906, 0.8619663715, 1, -1.637090463e-11, -5.456968211e-12, 5.456968211e-12, -4.733911613e-12, -1, -1.637090463e-11, 1, 4.733901639e-12)
 I[647].Parent = I[622]
 I[648] = Instance.new("Weld")
-S(I[648], "Name", "Muzzle Device")
-S(I[648], "C0", CFrame.new(-2.47958374, 0.03472900391, 0.7675421238, 1, -2.406522981e-09, -8.02174327e-10, 8.02174327e-10, -6.958842946e-10, -1, -2.406522981e-09, 1, 6.958842391e-10))
+I[648].Name = "Muzzle Device"
+I[648].C0 = CFrame.new(-2.47958374, 0.03472900391, 0.7675421238, 1, -2.406522981e-09, -8.02174327e-10, 8.02174327e-10, -6.958842946e-10, -1, -2.406522981e-09, 1, 6.958842391e-10)
 I[648].Parent = I[622]
 I[649] = Instance.new("Motor6D")
-S(I[649], "Name", "Charging Handle")
-S(I[649], "C0", CFrame.new(-1.621704102, 0.01287841797, 0.8745853901, 1, -2.728484105e-11, -9.094947018e-12, 9.094947018e-12, -7.889849364e-12, -1, -2.728484105e-11, 1, 7.889839823e-12))
+I[649].Name = "Charging Handle"
+I[649].C0 = CFrame.new(-1.621704102, 0.01287841797, 0.8745853901, 1, -2.728484105e-11, -9.094947018e-12, 9.094947018e-12, -7.889849364e-12, -1, -2.728484105e-11, 1, 7.889839823e-12)
 I[649].Parent = I[622]
 I[650] = Instance.new("Sound")
-S(I[650], "Name", "GunShotClose")
-S(I[650], "SoundId", "rbxassetid://111492550193009")
-S(I[650], "Volume", 10)
-S(I[650], "RollOffMinDistance", 1)
-S(I[650], "RollOffMaxDistance", 239)
+I[650].Name = "GunShotClose"
+I[650].SoundId = "rbxassetid://111492550193009"
+I[650].Volume = 10
+I[650].RollOffMinDistance = 1
+I[650].RollOffMaxDistance = 239
 I[650].Parent = I[622]
 I[651] = Instance.new("Weld")
-S(I[651], "Name", "Upper Receiver")
-S(I[651], "C0", CFrame.new(-0.3840942383, 0.03475952148, 0.7402994633, 1, -4.91127139e-11, -1.637090463e-11, 1.637090463e-11, -1.420172487e-11, -1, -4.91127139e-11, 1, 1.420171446e-11))
+I[651].Name = "Upper Receiver"
+I[651].C0 = CFrame.new(-0.3840942383, 0.03475952148, 0.7402994633, 1, -4.91127139e-11, -1.637090463e-11, 1.637090463e-11, -1.420172487e-11, -1, -4.91127139e-11, 1, 1.420171446e-11)
 I[651].Parent = I[622]
 I[652] = Instance.new("Sound")
-S(I[652], "Name", "BoltSound2")
-S(I[652], "SoundId", "rbxassetid://117210711656872")
-S(I[652], "Volume", 1.299999952)
-S(I[652], "RollOffMinDistance", 1)
-S(I[652], "RollOffMaxDistance", 75)
+I[652].Name = "BoltSound2"
+I[652].SoundId = "rbxassetid://117210711656872"
+I[652].Volume = 1.299999952
+I[652].RollOffMinDistance = 1
+I[652].RollOffMaxDistance = 75
 I[652].Parent = I[622]
 I[653] = Instance.new("Sound")
-S(I[653], "Name", "Click")
-S(I[653], "SoundId", "rbxassetid://108221299985037")
-S(I[653], "Volume", 3)
-S(I[653], "RollOffMinDistance", 1)
-S(I[653], "RollOffMaxDistance", 9.600000381)
+I[653].Name = "Click"
+I[653].SoundId = "rbxassetid://108221299985037"
+I[653].Volume = 3
+I[653].RollOffMinDistance = 1
+I[653].RollOffMaxDistance = 9.600000381
 I[653].Parent = I[622]
 I[654] = Instance.new("Weld")
-S(I[654], "Name", "Shell762U")
-S(I[654], "C0", CFrame.new(0.348815918, 0.03604125977, 0.7541585565, 1.147242074e-06, -1, 3.441802619e-06, 1, 1.147245484e-06, 9.952240134e-07, -9.952279925e-07, 3.441801709e-06, 1))
+I[654].Name = "Shell762U"
+I[654].C0 = CFrame.new(0.348815918, 0.03604125977, 0.7541585565, 1.147242074e-06, -1, 3.441802619e-06, 1, 1.147245484e-06, 9.952240134e-07, -9.952279925e-07, 3.441801709e-06, 1)
 I[654].Parent = I[622]
 I[655] = Instance.new("MeshPart")
-S(I[655], "Name", "Mag")
-S(I[655], "CanCollide", false)
-S(I[655], "CanTouch", false)
-S(I[655], "CanQuery", false)
-S(I[655], "Material", Enum.Material.SmoothPlastic)
-S(I[655], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[655], "Size", Vector3.new(0.3095574081, 0.5590305328, 0.1066284925))
-S(I[655], "CFrame", CFrame.new(221.9488373, 0.6798998117, -79.39204407, 1, -3.44180944e-06, -1.147243893e-06, -3.44180944e-06, 1, 9.952296978e-07, -1.147243893e-06, 9.952295841e-07, 1))
-S(I[655], "MeshId", "rbxassetid://92981367980944")
+I[655].Name = "Mag"
+I[655].CanCollide = false
+I[655].CanTouch = false
+I[655].CanQuery = false
+I[655].Material = Enum.Material.SmoothPlastic
+I[655].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[655].Size = Vector3.new(0.3095574081, 0.5590305328, 0.1066284925)
+I[655].CFrame = CFrame.new(221.9488373, 0.6798998117, -79.39204407, 1, -3.44180944e-06, -1.147243893e-06, -3.44180944e-06, 1, 9.952296978e-07, -1.147243893e-06, 9.952295841e-07, 1)
+I[655].MeshId = "rbxassetid://92981367980944"
 I[655].Parent = I[1]
 I[656] = Instance.new("Part")
-S(I[656], "Name", "MuzzleFlash")
-S(I[656], "CanCollide", false)
-S(I[656], "CanTouch", false)
-S(I[656], "CanQuery", false)
-S(I[656], "Transparency", 1)
-S(I[656], "Material", Enum.Material.SmoothPlastic)
-S(I[656], "Size", Vector3.new(0.04183411598, 0.04183411598, 0.04183411598))
-S(I[656], "CFrame", CFrame.new(219.7524872, 0.9923639894, -79.39176178, 1, 2.847795986e-05, -1.147243893e-06, -3.536156873e-05, 1, 9.952296978e-07, -1.147275611e-06, 9.951929769e-07, 1))
+I[656].Name = "MuzzleFlash"
+I[656].CanCollide = false
+I[656].CanTouch = false
+I[656].CanQuery = false
+I[656].Transparency = 1
+I[656].Material = Enum.Material.SmoothPlastic
+I[656].Size = Vector3.new(0.04183411598, 0.04183411598, 0.04183411598)
+I[656].CFrame = CFrame.new(219.7524872, 0.9923639894, -79.39176178, 1, 2.847795986e-05, -1.147243893e-06, -3.536156873e-05, 1, 9.952296978e-07, -1.147275611e-06, 9.951929769e-07, 1)
 I[656].Parent = I[1]
 I[657] = Instance.new("ParticleEmitter")
-S(I[657], "Name", "PE4")
-S(I[657], "Texture", "rbxassetid://13974662820")
-S(I[657], "Rate", 21)
-S(I[657], "Lifetime", NumberRange.new(1, 1))
-S(I[657], "Speed", NumberRange.new(29, 29))
-S(I[657], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.01253132802, 0, 0), NumberSequenceKeypoint.new(0.02748414315, 1.125000119, 0), NumberSequenceKeypoint.new(0.04260651767, 0, 0), NumberSequenceKeypoint.new(0.05263157934, 0, 0), NumberSequenceKeypoint.new(0.1152882203, 0, 0), NumberSequenceKeypoint.new(1, 0, 0)}))
-S(I[657], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 0.3921568692, 0.1921568662)), ColorSequenceKeypoint.new(1, Color3.new(1, 0.3921568692, 0.1921568662))}))
-S(I[657], "Transparency", NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.700116694, 0, 0), NumberSequenceKeypoint.new(1, 1, 0)}))
-S(I[657], "Enabled", false)
+I[657].Name = "PE4"
+I[657].Texture = "rbxassetid://13974662820"
+I[657].Rate = 21
+I[657].Lifetime = NumberRange.new(1, 1)
+I[657].Speed = NumberRange.new(29, 29)
+I[657].Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.01253132802, 0, 0), NumberSequenceKeypoint.new(0.02748414315, 1.125000119, 0), NumberSequenceKeypoint.new(0.04260651767, 0, 0), NumberSequenceKeypoint.new(0.05263157934, 0, 0), NumberSequenceKeypoint.new(0.1152882203, 0, 0), NumberSequenceKeypoint.new(1, 0, 0)})
+I[657].Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 0.3921568692, 0.1921568662)), ColorSequenceKeypoint.new(1, Color3.new(1, 0.3921568692, 0.1921568662))})
+I[657].Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.700116694, 0, 0), NumberSequenceKeypoint.new(1, 1, 0)})
+I[657].Enabled = false
 I[657].Parent = I[656]
 I[658] = Instance.new("ParticleEmitter")
-S(I[658], "Name", "PE2")
-S(I[658], "Texture", "rbxassetid://13974731802")
-S(I[658], "Rate", 100)
-S(I[658], "Lifetime", NumberRange.new(0.05000000075, 0.05000000075))
-S(I[658], "Speed", NumberRange.new(64, 64))
-S(I[658], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 0.05291044712, 0.05291044712), NumberSequenceKeypoint.new(1, 0.1000000015, 0.1000000015)}))
-S(I[658], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 0.5294117928, 0.3843137324)), ColorSequenceKeypoint.new(1, Color3.new(1, 0.5294117928, 0.3843137324))}))
-S(I[658], "SpreadAngle", Vector2.new(25, 25))
-S(I[658], "Enabled", false)
+I[658].Name = "PE2"
+I[658].Texture = "rbxassetid://13974731802"
+I[658].Rate = 100
+I[658].Lifetime = NumberRange.new(0.05000000075, 0.05000000075)
+I[658].Speed = NumberRange.new(64, 64)
+I[658].Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.05291044712, 0.05291044712), NumberSequenceKeypoint.new(1, 0.1000000015, 0.1000000015)})
+I[658].Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 0.5294117928, 0.3843137324)), ColorSequenceKeypoint.new(1, Color3.new(1, 0.5294117928, 0.3843137324))})
+I[658].SpreadAngle = Vector2.new(25, 25)
+I[658].Enabled = false
 I[658].Parent = I[656]
 I[659] = Instance.new("ParticleEmitter")
-S(I[659], "Name", "PE1")
-S(I[659], "Texture", "rbxassetid://13974662820")
-S(I[659], "Rate", 21)
-S(I[659], "Lifetime", NumberRange.new(1, 1))
-S(I[659], "Speed", NumberRange.new(20, 20))
-S(I[659], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.01253132802, 0, 0), NumberSequenceKeypoint.new(0.0290697664, 1.125000119, 0), NumberSequenceKeypoint.new(0.04260651767, 0, 0), NumberSequenceKeypoint.new(0.05263157934, 0, 0), NumberSequenceKeypoint.new(0.1152882203, 0, 0), NumberSequenceKeypoint.new(1, 0, 0)}))
-S(I[659], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 0.6666666865, 0.5098039508)), ColorSequenceKeypoint.new(1, Color3.new(1, 0.6666666865, 0.5098039508))}))
-S(I[659], "Transparency", NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.700116694, 0, 0), NumberSequenceKeypoint.new(1, 1, 0)}))
-S(I[659], "Enabled", false)
+I[659].Name = "PE1"
+I[659].Texture = "rbxassetid://13974662820"
+I[659].Rate = 21
+I[659].Lifetime = NumberRange.new(1, 1)
+I[659].Speed = NumberRange.new(20, 20)
+I[659].Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.01253132802, 0, 0), NumberSequenceKeypoint.new(0.0290697664, 1.125000119, 0), NumberSequenceKeypoint.new(0.04260651767, 0, 0), NumberSequenceKeypoint.new(0.05263157934, 0, 0), NumberSequenceKeypoint.new(0.1152882203, 0, 0), NumberSequenceKeypoint.new(1, 0, 0)})
+I[659].Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 0.6666666865, 0.5098039508)), ColorSequenceKeypoint.new(1, Color3.new(1, 0.6666666865, 0.5098039508))})
+I[659].Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.700116694, 0, 0), NumberSequenceKeypoint.new(1, 1, 0)})
+I[659].Enabled = false
 I[659].Parent = I[656]
 I[660] = Instance.new("ParticleEmitter")
-S(I[660], "Name", "PE3")
-S(I[660], "Texture", "rbxassetid://13974905557")
-S(I[660], "Rate", 57)
-S(I[660], "Lifetime", NumberRange.new(0.1000000015, 0.1000000015))
-S(I[660], "Speed", NumberRange.new(26, 26))
-S(I[660], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(0.4352941215, 0.4352941215, 0.4352941215)), ColorSequenceKeypoint.new(1, Color3.new(0.6235294342, 0.6235294342, 0.6235294342))}))
-S(I[660], "Transparency", NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1500000358, 0), NumberSequenceKeypoint.new(1, 1, 0)}))
-S(I[660], "SpreadAngle", Vector2.new(40, 40))
-S(I[660], "Enabled", false)
+I[660].Name = "PE3"
+I[660].Texture = "rbxassetid://13974905557"
+I[660].Rate = 57
+I[660].Lifetime = NumberRange.new(0.1000000015, 0.1000000015)
+I[660].Speed = NumberRange.new(26, 26)
+I[660].Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(0.4352941215, 0.4352941215, 0.4352941215)), ColorSequenceKeypoint.new(1, Color3.new(0.6235294342, 0.6235294342, 0.6235294342))})
+I[660].Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1500000358, 0), NumberSequenceKeypoint.new(1, 1, 0)})
+I[660].SpreadAngle = Vector2.new(40, 40)
+I[660].Enabled = false
 I[660].Parent = I[656]
 I[661] = Instance.new("UnionOperation")
-S(I[661], "Name", "Barrel")
-S(I[661], "CanCollide", false)
-S(I[661], "CanTouch", false)
-S(I[661], "CanQuery", false)
-S(I[661], "Transparency", 1)
-S(I[661], "Material", Enum.Material.SmoothPlastic)
-S(I[661], "Color", Color3.new(0.3098039329, 0.3098039329, 0.3019607961))
-S(I[661], "Size", Vector3.new(0.03488143533, 0.07480040193, 0.1249014735))
-S(I[661], "CFrame", CFrame.new(220.0277252, 0.9876318574, -79.39323425, -2.045900692e-05, -1.70876101e-05, -1, -5.572597729e-05, 1, -1.02028589e-05, 1, 5.771625365e-05, -1.816550321e-05))
+I[661].Name = "Barrel"
+I[661].CanCollide = false
+I[661].CanTouch = false
+I[661].CanQuery = false
+I[661].Transparency = 1
+I[661].Material = Enum.Material.SmoothPlastic
+I[661].Color = Color3.new(0.3098039329, 0.3098039329, 0.3019607961)
+I[661].Size = Vector3.new(0.03488143533, 0.07480040193, 0.1249014735)
+I[661].CFrame = CFrame.new(220.0277252, 0.9876318574, -79.39323425, -2.045900692e-05, -1.70876101e-05, -1, -5.572597729e-05, 1, -1.02028589e-05, 1, 5.771625365e-05, -1.816550321e-05)
 I[661].Parent = I[1]
 I[662] = Instance.new("Attachment")
-S(I[662], "Name", "Att0")
-S(I[662], "CFrame", CFrame.new(0.002393678762, -0.019701818, 0.06899025291, -4.621473408e-07, 7.048065527e-07, -1, -3.741483397e-06, 1, 7.04808258e-07, 1, 3.741483624e-06, -4.621446976e-07))
+I[662].Name = "Att0"
+I[662].CFrame = CFrame.new(0.002393678762, -0.019701818, 0.06899025291, -4.621473408e-07, 7.048065527e-07, -1, -3.741483397e-06, 1, 7.04808258e-07, 1, 3.741483624e-06, -4.621446976e-07)
 I[662].Parent = I[661]
 I[663] = Instance.new("Attachment")
-S(I[663], "Name", "Att1")
-S(I[663], "CFrame", CFrame.new(0.002370662987, -0.01979388297, 0.06899025291, -4.621473408e-07, 7.048065527e-07, -1, -3.741483397e-06, 1, 7.04808258e-07, 1, 3.741483624e-06, -4.621446976e-07))
+I[663].Name = "Att1"
+I[663].CFrame = CFrame.new(0.002370662987, -0.01979388297, 0.06899025291, -4.621473408e-07, 7.048065527e-07, -1, -3.741483397e-06, 1, 7.04808258e-07, 1, 3.741483624e-06, -4.621446976e-07)
 I[663].Parent = I[661]
 I[664] = Instance.new("Beam")
-S(I[664], "Name", "Beam")
+I[664].Name = "Beam"
 I[664].Parent = I[661]
 I[665] = Instance.new("MeshPart")
-S(I[665], "Name", "Bolt")
-S(I[665], "CanCollide", false)
-S(I[665], "CanTouch", false)
-S(I[665], "CanQuery", false)
-S(I[665], "Material", Enum.Material.SmoothPlastic)
-S(I[665], "Color", Color3.new(0.3098039329, 0.3098039329, 0.3098039329))
-S(I[665], "Size", Vector3.new(0.996963501, 0.1689998507, 0.1314963251))
-S(I[665], "CFrame", CFrame.new(221.6733551, 1.031327844, -79.39228821, 1, -3.441842182e-06, -1.147254807e-06, -3.441842182e-06, 1, 9.952391338e-07, -1.147254807e-06, 9.952390201e-07, 1))
-S(I[665], "MeshId", "rbxassetid://116186582398702")
+I[665].Name = "Bolt"
+I[665].CanCollide = false
+I[665].CanTouch = false
+I[665].CanQuery = false
+I[665].Material = Enum.Material.SmoothPlastic
+I[665].Color = Color3.new(0.3098039329, 0.3098039329, 0.3098039329)
+I[665].Size = Vector3.new(0.996963501, 0.1689998507, 0.1314963251)
+I[665].CFrame = CFrame.new(221.6733551, 1.031327844, -79.39228821, 1, -3.441842182e-06, -1.147254807e-06, -3.441842182e-06, 1, 9.952391338e-07, -1.147254807e-06, 9.952390201e-07, 1)
+I[665].MeshId = "rbxassetid://116186582398702"
 I[665].Parent = I[1]
 I[666] = Instance.new("MeshPart")
-S(I[666], "Name", "Charging Handle")
-S(I[666], "CanCollide", false)
-S(I[666], "CanTouch", false)
-S(I[666], "CanQuery", false)
-S(I[666], "Material", Enum.Material.SmoothPlastic)
-S(I[666], "Color", Color3.new(0.3098039329, 0.3098039329, 0.3098039329))
-S(I[666], "Size", Vector3.new(0.1714282036, 0.05277696252, 0.08032940328))
-S(I[666], "CFrame", CFrame.new(220.9693756, 1.092131376, -79.37016296, 1, -3.441831268e-06, -1.147251169e-06, -3.441831268e-06, 1, 9.952359505e-07, -1.147251169e-06, 9.952358369e-07, 1))
-S(I[666], "MeshId", "rbxassetid://73690632646062")
+I[666].Name = "Charging Handle"
+I[666].CanCollide = false
+I[666].CanTouch = false
+I[666].CanQuery = false
+I[666].Material = Enum.Material.SmoothPlastic
+I[666].Color = Color3.new(0.3098039329, 0.3098039329, 0.3098039329)
+I[666].Size = Vector3.new(0.1714282036, 0.05277696252, 0.08032940328)
+I[666].CFrame = CFrame.new(220.9693756, 1.092131376, -79.37016296, 1, -3.441831268e-06, -1.147251169e-06, -3.441831268e-06, 1, 9.952359505e-07, -1.147251169e-06, 9.952358369e-07, 1)
+I[666].MeshId = "rbxassetid://73690632646062"
 I[666].Parent = I[1]
 I[667] = Instance.new("MeshPart")
-S(I[667], "Name", "Charging Tube")
-S(I[667], "CanCollide", false)
-S(I[667], "CanTouch", false)
-S(I[667], "CanQuery", false)
-S(I[667], "Material", Enum.Material.SmoothPlastic)
-S(I[667], "Color", Color3.new(0.3098039329, 0.3098039329, 0.3098039329))
-S(I[667], "Size", Vector3.new(0.1625001431, 0.07263693213, 0.07263694704))
-S(I[667], "CFrame", CFrame.new(221.0934906, 1.079511881, -79.39207458, 1, -3.441820354e-06, -1.147247531e-06, -3.441820354e-06, 1, 9.95232881e-07, -1.147247531e-06, 9.952327673e-07, 1))
-S(I[667], "MeshId", "rbxassetid://117626232692551")
+I[667].Name = "Charging Tube"
+I[667].CanCollide = false
+I[667].CanTouch = false
+I[667].CanQuery = false
+I[667].Material = Enum.Material.SmoothPlastic
+I[667].Color = Color3.new(0.3098039329, 0.3098039329, 0.3098039329)
+I[667].Size = Vector3.new(0.1625001431, 0.07263693213, 0.07263694704)
+I[667].CFrame = CFrame.new(221.0934906, 1.079511881, -79.39207458, 1, -3.441820354e-06, -1.147247531e-06, -3.441820354e-06, 1, 9.95232881e-07, -1.147247531e-06, 9.952327673e-07, 1)
+I[667].MeshId = "rbxassetid://117626232692551"
 I[667].Parent = I[1]
 I[668] = Instance.new("Model")
-S(I[668], "Name", "G3A3")
+I[668].Name = "G3A3"
 I[668].Parent = I[1]
 I[669] = Instance.new("MeshPart")
-S(I[669], "Name", "Magazine Catch")
-S(I[669], "CanCollide", false)
-S(I[669], "CanTouch", false)
-S(I[669], "CanQuery", false)
-S(I[669], "Material", Enum.Material.SmoothPlastic)
-S(I[669], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[669], "Size", Vector3.new(0.1011034846, 0.04642860591, 0.1248749048))
-S(I[669], "CFrame", CFrame.new(222.1035004, 0.8523322344, -79.39390564, 1, -3.445236416e-06, -1.148386218e-06, -3.445236416e-06, 1, 9.962205922e-07, -1.148386218e-06, 9.962205922e-07, 1))
-S(I[669], "MeshId", "rbxassetid://87962914444429")
+I[669].Name = "Magazine Catch"
+I[669].CanCollide = false
+I[669].CanTouch = false
+I[669].CanQuery = false
+I[669].Material = Enum.Material.SmoothPlastic
+I[669].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[669].Size = Vector3.new(0.1011034846, 0.04642860591, 0.1248749048)
+I[669].CFrame = CFrame.new(222.1035004, 0.8523322344, -79.39390564, 1, -3.445236416e-06, -1.148386218e-06, -3.445236416e-06, 1, 9.962205922e-07, -1.148386218e-06, 9.962205922e-07, 1)
+I[669].MeshId = "rbxassetid://87962914444429"
 I[669].Parent = I[668]
 I[670] = Instance.new("MeshPart")
-S(I[670], "Name", "Upper Receiver")
-S(I[670], "CanCollide", false)
-S(I[670], "CanTouch", false)
-S(I[670], "CanQuery", false)
-S(I[670], "Material", Enum.Material.SmoothPlastic)
-S(I[670], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[670], "Size", Vector3.new(1.166121006, 0.3766145706, 0.1512570083))
-S(I[670], "CFrame", CFrame.new(222.2069855, 0.9578411579, -79.39204407, 1, -3.441853096e-06, -1.147258445e-06, -3.441853096e-06, 1, 9.95242317e-07, -1.147258445e-06, 9.952422033e-07, 1))
-S(I[670], "MeshId", "rbxassetid://74552557371464")
+I[670].Name = "Upper Receiver"
+I[670].CanCollide = false
+I[670].CanTouch = false
+I[670].CanQuery = false
+I[670].Material = Enum.Material.SmoothPlastic
+I[670].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[670].Size = Vector3.new(1.166121006, 0.3766145706, 0.1512570083)
+I[670].CFrame = CFrame.new(222.2069855, 0.9578411579, -79.39204407, 1, -3.441853096e-06, -1.147258445e-06, -3.441853096e-06, 1, 9.95242317e-07, -1.147258445e-06, 9.952422033e-07, 1)
+I[670].MeshId = "rbxassetid://74552557371464"
 I[670].Parent = I[668]
 I[671] = Instance.new("MeshPart")
-S(I[671], "Name", "Gas Tube")
-S(I[671], "CanCollide", false)
-S(I[671], "CanTouch", false)
-S(I[671], "CanQuery", false)
-S(I[671], "Material", Enum.Material.SmoothPlastic)
-S(I[671], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[671], "Size", Vector3.new(1.236682653, 0.2683397233, 0.1143736541))
-S(I[671], "CFrame", CFrame.new(221.1276398, 1.083115697, -79.37745667, 1, -3.464608653e-06, -1.154843631e-06, -3.464608653e-06, 1, 1.001822397e-06, -1.154843631e-06, 1.001822397e-06, 1))
-S(I[671], "MeshId", "rbxassetid://138487741653068")
+I[671].Name = "Gas Tube"
+I[671].CanCollide = false
+I[671].CanTouch = false
+I[671].CanQuery = false
+I[671].Material = Enum.Material.SmoothPlastic
+I[671].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[671].Size = Vector3.new(1.236682653, 0.2683397233, 0.1143736541)
+I[671].CFrame = CFrame.new(221.1276398, 1.083115697, -79.37745667, 1, -3.464608653e-06, -1.154843631e-06, -3.464608653e-06, 1, 1.001822397e-06, -1.154843631e-06, 1.001822397e-06, 1)
+I[671].MeshId = "rbxassetid://138487741653068"
 I[671].Parent = I[668]
 I[672] = Instance.new("MeshPart")
-S(I[672], "Name", "Rear Sight")
-S(I[672], "CanCollide", false)
-S(I[672], "CanTouch", false)
-S(I[672], "CanQuery", false)
-S(I[672], "Material", Enum.Material.SmoothPlastic)
-S(I[672], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[672], "Size", Vector3.new(0.1342445016, 0.08266276121, 0.08045080304))
-S(I[672], "CFrame", CFrame.new(222.5967865, 1.162324667, -79.39118958, 1, -3.443184596e-06, -1.147702278e-06, -3.443184596e-06, 1, 9.956273743e-07, -1.147702278e-06, 9.956272606e-07, 1))
-S(I[672], "MeshId", "rbxassetid://73604392424499")
+I[672].Name = "Rear Sight"
+I[672].CanCollide = false
+I[672].CanTouch = false
+I[672].CanQuery = false
+I[672].Material = Enum.Material.SmoothPlastic
+I[672].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[672].Size = Vector3.new(0.1342445016, 0.08266276121, 0.08045080304)
+I[672].CFrame = CFrame.new(222.5967865, 1.162324667, -79.39118958, 1, -3.443184596e-06, -1.147702278e-06, -3.443184596e-06, 1, 9.956273743e-07, -1.147702278e-06, 9.956272606e-07, 1)
+I[672].MeshId = "rbxassetid://73604392424499"
 I[672].Parent = I[668]
 I[673] = Instance.new("MeshPart")
-S(I[673], "Name", "Magazine Release")
-S(I[673], "CanCollide", false)
-S(I[673], "CanTouch", false)
-S(I[673], "CanQuery", false)
-S(I[673], "Material", Enum.Material.SmoothPlastic)
-S(I[673], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[673], "Size", Vector3.new(0.03942498565, 0.1141927317, 0.05031069368))
-S(I[673], "CFrame", CFrame.new(222.1276398, 0.7724733353, -79.39207458, 1, -3.444723461e-06, -1.148215233e-06, -3.444723461e-06, 1, 9.960723446e-07, -1.148215233e-06, 9.960722309e-07, 1))
-S(I[673], "MeshId", "rbxassetid://74029610391813")
+I[673].Name = "Magazine Release"
+I[673].CanCollide = false
+I[673].CanTouch = false
+I[673].CanQuery = false
+I[673].Material = Enum.Material.SmoothPlastic
+I[673].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[673].Size = Vector3.new(0.03942498565, 0.1141927317, 0.05031069368)
+I[673].CFrame = CFrame.new(222.1276398, 0.7724733353, -79.39207458, 1, -3.444723461e-06, -1.148215233e-06, -3.444723461e-06, 1, 9.960723446e-07, -1.148215233e-06, 9.960722309e-07, 1)
+I[673].MeshId = "rbxassetid://74029610391813"
 I[673].Parent = I[668]
 I[674] = Instance.new("MeshPart")
-S(I[674], "Name", "Barrel")
-S(I[674], "CanCollide", false)
-S(I[674], "CanTouch", false)
-S(I[674], "CanQuery", false)
-S(I[674], "Material", Enum.Material.SmoothPlastic)
-S(I[674], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[674], "Size", Vector3.new(1.564383745, 0.08732408285, 0.08732408285))
-S(I[674], "CFrame", CFrame.new(220.9514618, 0.9844782352, -79.39204407, 1, -3.473525339e-06, -1.157815859e-06, -3.473525339e-06, 1, 1.004400815e-06, -1.157815859e-06, 1.004400815e-06, 1))
-S(I[674], "MeshId", "rbxassetid://119688094036501")
+I[674].Name = "Barrel"
+I[674].CanCollide = false
+I[674].CanTouch = false
+I[674].CanQuery = false
+I[674].Material = Enum.Material.SmoothPlastic
+I[674].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[674].Size = Vector3.new(1.564383745, 0.08732408285, 0.08732408285)
+I[674].CFrame = CFrame.new(220.9514618, 0.9844782352, -79.39204407, 1, -3.473525339e-06, -1.157815859e-06, -3.473525339e-06, 1, 1.004400815e-06, -1.157815859e-06, 1.004400815e-06, 1)
+I[674].MeshId = "rbxassetid://119688094036501"
 I[674].Parent = I[668]
 I[675] = Instance.new("MeshPart")
-S(I[675], "Name", "Stock")
-S(I[675], "CanCollide", false)
-S(I[675], "CanTouch", false)
-S(I[675], "CanQuery", false)
-S(I[675], "Material", Enum.Material.Wood)
-S(I[675], "Color", Color3.new(0.2823529541, 0.1490196139, 0.02352941222))
-S(I[675], "Size", Vector3.new(0.9203500748, 0.4830533862, 0.1581815928))
-S(I[675], "CFrame", CFrame.new(223.2545013, 0.8626694083, -79.39204407, 1, -3.442060461e-06, -1.147327566e-06, -3.442060461e-06, 1, 9.9530223e-07, -1.147327566e-06, 9.953021163e-07, 1))
-S(I[675], "MeshId", "rbxassetid://99404678751913")
+I[675].Name = "Stock"
+I[675].CanCollide = false
+I[675].CanTouch = false
+I[675].CanQuery = false
+I[675].Material = Enum.Material.Wood
+I[675].Color = Color3.new(0.2823529541, 0.1490196139, 0.02352941222)
+I[675].Size = Vector3.new(0.9203500748, 0.4830533862, 0.1581815928)
+I[675].CFrame = CFrame.new(223.2545013, 0.8626694083, -79.39204407, 1, -3.442060461e-06, -1.147327566e-06, -3.442060461e-06, 1, 9.9530223e-07, -1.147327566e-06, 9.953021163e-07, 1)
+I[675].MeshId = "rbxassetid://99404678751913"
 I[675].Parent = I[668]
 I[676] = Instance.new("MeshPart")
-S(I[676], "Name", "Lower Receiver")
-S(I[676], "CanCollide", false)
-S(I[676], "CanTouch", false)
-S(I[676], "CanQuery", false)
-S(I[676], "Material", Enum.Material.SmoothPlastic)
-S(I[676], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[676], "Size", Vector3.new(0.7459207773, 0.6737707853, 0.161339134))
-S(I[676], "CFrame", CFrame.new(222.4738007, 0.7876718044, -79.39335632, 1, -3.43734564e-06, -1.145755959e-06, -3.43734564e-06, 1, 9.939388974e-07, -1.145755959e-06, 9.939387837e-07, 1))
-S(I[676], "MeshId", "rbxassetid://72796767139762")
+I[676].Name = "Lower Receiver"
+I[676].CanCollide = false
+I[676].CanTouch = false
+I[676].CanQuery = false
+I[676].Material = Enum.Material.SmoothPlastic
+I[676].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[676].Size = Vector3.new(0.7459207773, 0.6737707853, 0.161339134)
+I[676].CFrame = CFrame.new(222.4738007, 0.7876718044, -79.39335632, 1, -3.43734564e-06, -1.145755959e-06, -3.43734564e-06, 1, 9.939388974e-07, -1.145755959e-06, 9.939387837e-07, 1)
+I[676].MeshId = "rbxassetid://72796767139762"
 I[676].Parent = I[668]
 I[677] = Instance.new("MeshPart")
-S(I[677], "Name", "Pistol Grip")
-S(I[677], "CanCollide", false)
-S(I[677], "CanTouch", false)
-S(I[677], "CanQuery", false)
-S(I[677], "Material", Enum.Material.Wood)
-S(I[677], "Color", Color3.new(0.2823529541, 0.1490196139, 0.02352941222))
-S(I[677], "Size", Vector3.new(0.3061697483, 0.4224691391, 0.1161478534))
-S(I[677], "CFrame", CFrame.new(222.5553131, 0.6574077606, -79.39204407, 1, -3.443697551e-06, -1.147873263e-06, -3.443697551e-06, 1, 9.95775622e-07, -1.147873263e-06, 9.957755083e-07, 1))
-S(I[677], "MeshId", "rbxassetid://119503863518430")
+I[677].Name = "Pistol Grip"
+I[677].CanCollide = false
+I[677].CanTouch = false
+I[677].CanQuery = false
+I[677].Material = Enum.Material.Wood
+I[677].Color = Color3.new(0.2823529541, 0.1490196139, 0.02352941222)
+I[677].Size = Vector3.new(0.3061697483, 0.4224691391, 0.1161478534)
+I[677].CFrame = CFrame.new(222.5553131, 0.6574077606, -79.39204407, 1, -3.443697551e-06, -1.147873263e-06, -3.443697551e-06, 1, 9.95775622e-07, -1.147873263e-06, 9.957755083e-07, 1)
+I[677].MeshId = "rbxassetid://119503863518430"
 I[677].Parent = I[668]
 I[678] = Instance.new("MeshPart")
-S(I[678], "Name", "Muzzle Device")
-S(I[678], "CanCollide", false)
-S(I[678], "CanTouch", false)
-S(I[678], "CanQuery", false)
-S(I[678], "Material", Enum.Material.SmoothPlastic)
-S(I[678], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[678], "Size", Vector3.new(0.1926553249, 0.07666310668, 0.07666328549))
-S(I[678], "CFrame", CFrame.new(220.111496, 0.9850910306, -79.39201355, 1, -3.444210506e-06, -1.148044248e-06, -3.444210506e-06, 1, 9.959239833e-07, -1.148044248e-06, 9.959238696e-07, 1))
-S(I[678], "MeshId", "rbxassetid://126258251250440")
+I[678].Name = "Muzzle Device"
+I[678].CanCollide = false
+I[678].CanTouch = false
+I[678].CanQuery = false
+I[678].Material = Enum.Material.SmoothPlastic
+I[678].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[678].Size = Vector3.new(0.1926553249, 0.07666310668, 0.07666328549)
+I[678].CFrame = CFrame.new(220.111496, 0.9850910306, -79.39201355, 1, -3.444210506e-06, -1.148044248e-06, -3.444210506e-06, 1, 9.959239833e-07, -1.148044248e-06, 9.959238696e-07, 1)
+I[678].MeshId = "rbxassetid://126258251250440"
 I[678].Parent = I[668]
 I[679] = Instance.new("MeshPart")
-S(I[679], "Name", "Selector")
-S(I[679], "CanCollide", false)
-S(I[679], "CanTouch", false)
-S(I[679], "CanQuery", false)
-S(I[679], "Material", Enum.Material.SmoothPlastic)
-S(I[679], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[679], "Size", Vector3.new(0.1202855632, 0.1034034491, 0.1247070357))
-S(I[679], "CFrame", CFrame.new(222.4270477, 0.8844522834, -79.37986755, 1, -3.442671641e-06, -1.147531293e-06, -3.442671641e-06, 1, 9.95479013e-07, -1.147531293e-06, 9.954788993e-07, 1))
-S(I[679], "MeshId", "rbxassetid://87352953333259")
+I[679].Name = "Selector"
+I[679].CanCollide = false
+I[679].CanTouch = false
+I[679].CanQuery = false
+I[679].Material = Enum.Material.SmoothPlastic
+I[679].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[679].Size = Vector3.new(0.1202855632, 0.1034034491, 0.1247070357)
+I[679].CFrame = CFrame.new(222.4270477, 0.8844522834, -79.37986755, 1, -3.442671641e-06, -1.147531293e-06, -3.442671641e-06, 1, 9.95479013e-07, -1.147531293e-06, 9.954788993e-07, 1)
+I[679].MeshId = "rbxassetid://87352953333259"
 I[679].Parent = I[668]
 I[680] = Instance.new("MeshPart")
-S(I[680], "Name", "Handguard")
-S(I[680], "CanCollide", false)
-S(I[680], "CanTouch", false)
-S(I[680], "CanQuery", false)
-S(I[680], "Material", Enum.Material.Wood)
-S(I[680], "Color", Color3.new(0.2823529541, 0.1490196139, 0.02352941222))
-S(I[680], "Size", Vector3.new(1.060327053, 0.1452960968, 0.1503134668))
-S(I[680], "CFrame", CFrame.new(221.0999908, 0.985547781, -79.39183044, 1, -3.455691967e-06, -1.151871402e-06, -3.455691967e-06, 1, 9.992440937e-07, -1.151871402e-06, 9.9924398e-07, 1))
-S(I[680], "MeshId", "rbxassetid://105351188316713")
+I[680].Name = "Handguard"
+I[680].CanCollide = false
+I[680].CanTouch = false
+I[680].CanQuery = false
+I[680].Material = Enum.Material.Wood
+I[680].Color = Color3.new(0.2823529541, 0.1490196139, 0.02352941222)
+I[680].Size = Vector3.new(1.060327053, 0.1452960968, 0.1503134668)
+I[680].CFrame = CFrame.new(221.0999908, 0.985547781, -79.39183044, 1, -3.455691967e-06, -1.151871402e-06, -3.455691967e-06, 1, 9.992440937e-07, -1.151871402e-06, 9.9924398e-07, 1)
+I[680].MeshId = "rbxassetid://105351188316713"
 I[680].Parent = I[668]
 I[681] = Instance.new("MeshPart")
-S(I[681], "Name", "Trigger")
-S(I[681], "CanCollide", false)
-S(I[681], "CanTouch", false)
-S(I[681], "CanQuery", false)
-S(I[681], "Material", Enum.Material.SmoothPlastic)
-S(I[681], "Color", Color3.new(0.1921568662, 0.1921568662, 0.1921568662))
-S(I[681], "Size", Vector3.new(0.05853570998, 0.1791784167, 0.0677178055))
-S(I[681], "CFrame", CFrame.new(222.3444672, 0.7523014545, -79.39207458, 1, -3.441962235e-06, -1.147294824e-06, -3.441962235e-06, 1, 9.952739219e-07, -1.147294824e-06, 9.952738083e-07, 1))
-S(I[681], "MeshId", "rbxassetid://73540293260450")
+I[681].Name = "Trigger"
+I[681].CanCollide = false
+I[681].CanTouch = false
+I[681].CanQuery = false
+I[681].Material = Enum.Material.SmoothPlastic
+I[681].Color = Color3.new(0.1921568662, 0.1921568662, 0.1921568662)
+I[681].Size = Vector3.new(0.05853570998, 0.1791784167, 0.0677178055)
+I[681].CFrame = CFrame.new(222.3444672, 0.7523014545, -79.39207458, 1, -3.441962235e-06, -1.147294824e-06, -3.441962235e-06, 1, 9.952739219e-07, -1.147294824e-06, 9.952738083e-07, 1)
+I[681].MeshId = "rbxassetid://73540293260450"
 I[681].Parent = I[668]
-S(I[623], "Part0", I[622])
-S(I[623], "Part1", I[671])
-S(I[624], "Part0", I[622])
-S(I[624], "Part1", I[656])
-S(I[625], "Part0", I[622])
-S(I[625], "Part1", I[681])
-S(I[626], "Part0", I[622])
-S(I[626], "Part1", I[674])
-S(I[628], "Part0", I[622])
-S(I[628], "Part1", I[673])
-S(I[630], "Part0", I[622])
-S(I[630], "Part1", I[669])
-S(I[632], "Part0", I[622])
-S(I[632], "Part1", I[655])
-S(I[633], "Part0", I[622])
-S(I[633], "Part1", I[661])
-S(I[634], "Part0", I[622])
-S(I[634], "Part1", I[676])
-S(I[635], "Part0", I[622])
-S(I[635], "Part1", I[665])
-S(I[637], "Part0", I[622])
-S(I[637], "Part1", I[672])
-S(I[638], "Part0", I[622])
-S(I[638], "Part1", I[675])
-S(I[640], "Part0", I[622])
-S(I[640], "Part1", I[611])
-S(I[641], "Part0", I[622])
-S(I[641], "Part1", I[680])
-S(I[643], "Part0", I[622])
-S(I[643], "Part1", I[679])
-S(I[644], "Part0", I[622])
-S(I[644], "Part1", I[677])
-S(I[646], "Part0", I[622])
-S(I[646], "Part1", I[614])
-S(I[647], "Part0", I[622])
-S(I[647], "Part1", I[667])
-S(I[648], "Part0", I[622])
-S(I[648], "Part1", I[678])
-S(I[649], "Part0", I[622])
-S(I[649], "Part1", I[666])
-S(I[651], "Part0", I[622])
-S(I[651], "Part1", I[670])
-S(I[654], "Part0", I[622])
-S(I[654], "Part1", I[615])
+I[623].Part0 = I[622]
+I[623].Part1 = I[671]
+I[624].Part0 = I[622]
+I[624].Part1 = I[656]
+I[625].Part0 = I[622]
+I[625].Part1 = I[681]
+I[626].Part0 = I[622]
+I[626].Part1 = I[674]
+I[628].Part0 = I[622]
+I[628].Part1 = I[673]
+I[630].Part0 = I[622]
+I[630].Part1 = I[669]
+I[632].Part0 = I[622]
+I[632].Part1 = I[655]
+I[633].Part0 = I[622]
+I[633].Part1 = I[661]
+I[634].Part0 = I[622]
+I[634].Part1 = I[676]
+I[635].Part0 = I[622]
+I[635].Part1 = I[665]
+I[637].Part0 = I[622]
+I[637].Part1 = I[672]
+I[638].Part0 = I[622]
+I[638].Part1 = I[675]
+I[640].Part0 = I[622]
+I[640].Part1 = I[611]
+I[641].Part0 = I[622]
+I[641].Part1 = I[680]
+I[643].Part0 = I[622]
+I[643].Part1 = I[679]
+I[644].Part0 = I[622]
+I[644].Part1 = I[677]
+I[646].Part0 = I[622]
+I[646].Part1 = I[614]
+I[647].Part0 = I[622]
+I[647].Part1 = I[667]
+I[648].Part0 = I[622]
+I[648].Part1 = I[678]
+I[649].Part0 = I[622]
+I[649].Part1 = I[666]
+I[651].Part0 = I[622]
+I[651].Part1 = I[670]
+I[654].Part0 = I[622]
+I[654].Part1 = I[615]
 
-return I[1]
-end
-
-local function onCharacter()
-	task.wait() -- let the fresh Backpack replace the old one
-	local backpack = player:WaitForChild("Backpack")
-	if not backpack:FindFirstChild(TOOL_NAME) then
-		createTool().Parent = backpack
-	end
-end
-
-player.CharacterAdded:Connect(onCharacter)
-if player.Character then task.spawn(onCharacter) end
+I[1].Parent = game.Players.localPlayer.Backpack
