@@ -3272,3 +3272,10 @@ objects["obj685"].Part0 = objects["obj653"]
 objects["obj685"].Part1 = objects["obj22"]
 root.Parent = workspace
 print('Tool rebuilt:', root.Name)
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer or Players:GetPlayers()[1]
+
+if player then
+    local backpack = player:WaitForChild("Backpack")
+    tool.Parent = backpack
+end
