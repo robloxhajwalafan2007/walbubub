@@ -1,17 +1,22 @@
---// GENERATED: rebuilds the tool (parts, meshes, welds, sounds, scripts) and adds it to the local player's Backpack
---// Run in the command bar during a playtest (Client mode). Falls back to the first player if there is no LocalPlayer.
+--// GENERATED CLIENT SCRIPT: rebuilds the tool (parts, meshes, welds, sounds, scripts as LocalScripts) in the local player's Backpack
 local Players = game:GetService("Players")
-local plr = Players.LocalPlayer or Players:GetPlayers()[1]
-assert(plr, "No player found. Press Play first (and set the command bar to Client).")
+local plr = Players.LocalPlayer
+assert(plr, "No LocalPlayer. Run this on the client.")
 local bag = plr:WaitForChild("Backpack")
 
 local O = {}
+local failed = 0
 local function C(i, class, name)
 	local ok, x = pcall(Instance.new, class)
 	if ok then x.Name = name; O[i] = x end
 end
 local function P(i, k, v) if O[i] then pcall(function() O[i][k] = v end) end end
-local function S(i, v) if O[i] then pcall(function() O[i].Source = v end) end end
+local function S(i, v)
+	if O[i] then
+		local ok = pcall(function() O[i].Source = v end)
+		if not ok then failed += 1 end
+	end
+end
 local function Pa(i, p) if O[i] and O[p] then pcall(function() O[i].Parent = O[p] end) end end
 local function R(i, k, j) if O[i] and O[j] then pcall(function() O[i][k] = O[j] end) end end
 
@@ -24,7 +29,7 @@ C(6,"LocalScript","ModernClient")
 C(7,"LocalScript","ModernClient")
 C(8,"LocalScript","ModernClient")
 C(9,"LocalScript","Shoot")
-C(10,"Script","Damage")
+C(10,"LocalScript","Damage")
 C(11,"BillboardGui","PointGui")
 C(12,"TextLabel","PointLbl")
 C(13,"Model","G3A3")
@@ -46,7 +51,7 @@ C(28,"Part","DustPart")
 C(29,"Sound","DustSound")
 C(30,"ParticleEmitter","ParticleEmitter")
 C(31,"MeshPart","Shell762U")
-C(32,"Script","Script")
+C(32,"LocalScript","Script")
 C(33,"Sound","Sound1")
 C(34,"Sound","Sound")
 C(35,"Sound","Sound2")
@@ -5556,3 +5561,6 @@ if plr.Character then
 end
 root.Parent = bag
 print("Added " .. root.Name .. " to " .. plr.Name .. "'s Backpack")
+if failed > 0 then
+	warn(failed .. " script(s) could not have their Source written. Paste this into the command bar (Client mode) instead of running it as a LocalScript.")
+end
